@@ -286,13 +286,13 @@ dotnet user-secrets set "Email:FromEmail" "din-epost@gmail.com"
 
 Projektet har fem workflows i `.github/workflows/`:
 
-| Workflow | Fil | Körs | Gör |
-| --- | --- | --- | --- |
-| Code Quality | `code.quality.yml` | Push och pull request mot `release` | Kontrollerar formatering (Prettier, `dotnet format`) och bygger frontend och backend utan varningar |
-| Tests | `tests.yml` | Push och pull request mot `release` | Kör backend-tester (xUnit) och frontend-tester (Vitest) |
-| E2E (Playwright) | `e2e.yml` | Varje natt och manuellt | Startar appen och kör Playwright-tester i Chromium |
-| Semantic Version | `semantic-version.yml` | När en pull request mot `main` mergas | Skapar en ny versionstagg (`vX.Y.Z`) utifrån PR:ens etiketter |
-| Deploy to Azure | `deploy.yml` | Push till `main` och manuellt | Bygger och deployar appen till Azure App Service |
+| Workflow         | Fil                    | Körs                                  | Gör                                                                                                 |
+| ---------------- | ---------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Code Quality     | `code.quality.yml`     | Push och pull request mot `release`   | Kontrollerar formatering (Prettier, `dotnet format`) och bygger frontend och backend utan varningar |
+| Tests            | `tests.yml`            | Push och pull request mot `release`   | Kör backend-tester (xUnit) och frontend-tester (Vitest)                                             |
+| E2E (Playwright) | `e2e.yml`              | Varje natt och manuellt               | Startar appen och kör Playwright-tester i Chromium                                                  |
+| Semantic Version | `semantic-version.yml` | När en pull request mot `main` mergas | Skapar en ny versionstagg (`vX.Y.Z`) utifrån PR:ens etiketter                                       |
+| Deploy to Azure  | `deploy.yml`           | Push till `main` och manuellt         | Bygger och deployar appen till Azure App Service                                                    |
 
 ## Publicering till Azure
 
