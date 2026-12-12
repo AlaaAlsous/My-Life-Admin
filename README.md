@@ -14,7 +14,9 @@
 ![Entity Framework Core](https://img.shields.io/badge/EF%20Core-68217A?logo=dotnet&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
 ![xUnit](https://img.shields.io/badge/xUnit-512BD4?logo=dotnet&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 #### Startsida
@@ -63,7 +65,7 @@ Systemet låter användare:
 - Ladda upp dokument (PDF och bilder, max 10 MB)
 - Sök, visa, redigera, ladda ner och radera dokument
 - Utgångsdatum skapar automatiskt en kalenderhändelse
-- AI-baserad dokumentanalys med automatisk textutvinning och metadat förslag (Azure Document Intelligence)
+- AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Azure Document Intelligence)
 - Fillagring lokalt (utveckling) eller i Azure Blob Storage (produktion)
 
 ### Kalender & Händelser
@@ -128,7 +130,7 @@ Projektet är uppdelat i tre delar:
 
 ### Tester
 
-- **Backend-tester** (xUnit) — `My-Life-Admin-Backend.Tests`
+- **Backend-tester** (xUnit, Moq, EF Core InMemory) — `My-Life-Admin-Backend.Tests`
 - **Frontend-tester** (Vitest) — i `My-Life-Admin-Frontend`
 - **E2E-tester** (Playwright) — `E2E`
 
@@ -195,6 +197,10 @@ Projektet är uppdelat i tre delar:
 
 - `GET /api/settings/` → Hämta användarinställningar
 - `PUT /api/settings/` → Uppdatera användarinställningar
+
+#### Övrigt
+
+- `GET /api/health` → Hälsokontroll (kräver ingen inloggning)
 
 ---
 
@@ -276,6 +282,18 @@ dotnet user-secrets set "Email:Password" "DITT_APPLOSENORD"
 dotnet user-secrets set "Email:FromEmail" "din-epost@gmail.com"
 ```
 
+## CI/CD (GitHub Actions)
+
+Projektet har fem workflows i `.github/workflows/`:
+
+| Workflow         | Fil                    | Körs                                  | Gör                                                                                                 |
+| ---------------- | ---------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Code Quality     | `code.quality.yml`     | Push och pull request mot `release`   | Kontrollerar formatering (Prettier, `dotnet format`) och bygger frontend och backend utan varningar |
+| Tests            | `tests.yml`            | Push och pull request mot `release`   | Kör backend-tester (xUnit) och frontend-tester (Vitest)                                             |
+| E2E (Playwright) | `e2e.yml`              | Varje natt och manuellt               | Startar appen och kör Playwright-tester i Chromium                                                  |
+| Semantic Version | `semantic-version.yml` | När en pull request mot `main` mergas | Skapar en ny versionstagg (`vX.Y.Z`) utifrån PR:ens etiketter                                       |
+| Deploy to Azure  | `deploy.yml`           | Push till `main` och manuellt         | Bygger och deployar appen till Azure App Service                                                    |
+
 ## Publicering till Azure
 
 Programmet deployas automatiskt via GitHub Actions (`.github/workflows/deploy.yml`).
@@ -301,7 +319,7 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - SQLite / SQL Server
 - Azure (App Service, SQL, Blob Storage, OpenAI, Document Intelligence)
 - JWT
-- xUnit / Vitest / Playwright
+- xUnit / Moq / Vitest / Playwright
 - GitHub Actions
 
 ---
