@@ -1,6 +1,8 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using My_Life_Admin.Options;
@@ -9,7 +11,10 @@ namespace My_Life_Admin.Ai;
 
 public sealed class AzureOpenAiChatClient : IAiChatClient
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
 
     private readonly HttpClient _http = new();
     private readonly string _responsesUrl;
@@ -17,6 +22,8 @@ public sealed class AzureOpenAiChatClient : IAiChatClient
     private readonly string _deployment;
     private readonly string _systemPrompt;
     private readonly int _maxOutputTokens;
+    private readonly string? _webSearchTool;
+    private readonly string? _reasoningEffort;
     private readonly ILogger<AzureOpenAiChatClient> _logger;
 
     public AzureOpenAiChatClient(IOptions<AiOptions> options, ILogger<AzureOpenAiChatClient> logger)
@@ -34,6 +41,8 @@ public sealed class AzureOpenAiChatClient : IAiChatClient
         _deployment = settings.Deployment!;
         _systemPrompt = settings.SystemPrompt;
         _maxOutputTokens = settings.MaxOutputTokens;
+        _webSearchTool = settings.WebSearchTool;
+        _reasoningEffort = settings.ReasoningEffort;
         _logger = logger;
     }
 
@@ -64,7 +73,8 @@ public sealed class AzureOpenAiChatClient : IAiChatClient
             model = _deployment,
             instructions,
             input,
-            tools = new[] { new { type = "web_search" } },
+            tools = string.IsNullOrWhiteSpace(_webSearchTool) ? null : new[] { new { type = _webSearchTool } },
+            reasoning = string.IsNullOrWhiteSpace(_reasoningEffort) ? null : new { effort = _reasoningEffort },
             max_output_tokens = _maxOutputTokens,
         };
 
@@ -106,9 +116,12 @@ public sealed class AzureOpenAiChatClient : IAiChatClient
                 throw new AiServiceException("The AI service returned an empty reply.");
             }
 
-            return reply.Trim();
+            return RemoveSourceMarkers(reply).Trim();
         }
     }
+
+    // Groq's browser search leaves markers such as 【2†L6-L10】 that mean nothing to the reader.
+    private static string RemoveSourceMarkers(string reply) => Regex.Replace(reply, @"\s?【\d+†[^】]*】", string.Empty);
 
     private static string ExtractReply(string body)
     {

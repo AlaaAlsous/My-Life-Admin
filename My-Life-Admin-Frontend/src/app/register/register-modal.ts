@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RegisterService } from './register.service';
 
@@ -17,13 +18,25 @@ export class RegisterModal {
   readonly loginRequested = output<void>();
 
   protected readonly submitting = signal(false);
+  protected readonly codeRequired = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
+    code: [''],
   });
+
+  constructor() {
+    this.registerService
+      .isCodeRequired()
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (required) => this.showCodeField(required),
+        error: () => this.showCodeField(false),
+      });
+  }
 
   protected get name() {
     return this.form.controls.name;
@@ -37,6 +50,10 @@ export class RegisterModal {
     return this.form.controls.password;
   }
 
+  protected get code() {
+    return this.form.controls.code;
+  }
+
   protected submit(): void {
     this.errorMessage.set(null);
     if (this.form.invalid) {
@@ -45,7 +62,9 @@ export class RegisterModal {
     }
 
     this.submitting.set(true);
-    this.registerService.register(this.form.getRawValue()).subscribe({
+    const { code, ...account } = this.form.getRawValue();
+    const request = this.codeRequired() ? { ...account, code } : account;
+    this.registerService.register(request).subscribe({
       next: () => {
         this.submitting.set(false);
         this.loggedIn.emit();
@@ -62,12 +81,21 @@ export class RegisterModal {
     this.closed.emit();
   }
 
+  private showCodeField(required: boolean): void {
+    this.codeRequired.set(required);
+    this.code.setValidators(required ? Validators.required : null);
+    this.code.updateValueAndValidity();
+  }
+
   private toMessage(err: HttpErrorResponse): string {
     if (err.status === 409) {
       return 'This email is already registered.';
     }
     if (err.status === 400 && typeof err.error?.error === 'string') {
       return err.error.error;
+    }
+    if (err.status === 429) {
+      return 'Too many attempts. Wait a minute and try again.';
     }
     if (err.status === 0) {
       return 'Could not reach the server. Please try again later.';

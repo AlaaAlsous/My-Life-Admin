@@ -29,6 +29,28 @@ public class ReminderEndpointsTests
     };
 
     [Fact]
+    public async Task Create_InvalidInput_ReturnsBadRequestWithMessage()
+    {
+        _serviceMock.Setup(s => s.AddAsync(It.IsAny<Reminder>())).ThrowsAsync(new ArgumentException("Not found."));
+
+        var result = await ReminderEndpoints.CreateAsync(new CreateReminderDto(), _user, _serviceMock.Object);
+
+        Assert.Equal("Not found.", Assert.IsType<BadRequest<ErrorResponse>>(result).Value?.Error);
+    }
+
+    [Fact]
+    public async Task Update_InvalidInput_ReturnsBadRequestWithMessage()
+    {
+        _serviceMock
+            .Setup(s => s.UpdateAsync(1, UserId, It.IsAny<Reminder>()))
+            .ThrowsAsync(new ArgumentException("Not found."));
+
+        var result = await ReminderEndpoints.UpdateAsync(1, new UpdateReminderDto(), _user, _serviceMock.Object);
+
+        Assert.Equal("Not found.", Assert.IsType<BadRequest<ErrorResponse>>(result).Value?.Error);
+    }
+
+    [Fact]
     public async Task GetAll_ReturnsUsersRemindersAsDtos()
     {
         _serviceMock

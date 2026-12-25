@@ -31,6 +31,28 @@ public class EventEndpointsTests
     };
 
     [Fact]
+    public async Task Create_InvalidInput_ReturnsBadRequestWithMessage()
+    {
+        _serviceMock.Setup(s => s.CreateAsync(It.IsAny<Event>())).ThrowsAsync(new ArgumentException("Not found."));
+
+        var result = await EventEndpoints.CreateAsync(new CreateEventDto(), _user, _serviceMock.Object);
+
+        Assert.Equal("Not found.", Assert.IsType<BadRequest<ErrorResponse>>(result).Value?.Error);
+    }
+
+    [Fact]
+    public async Task Update_InvalidInput_ReturnsBadRequestWithMessage()
+    {
+        _serviceMock
+            .Setup(s => s.UpdateAsync(1, UserId, It.IsAny<Event>()))
+            .ThrowsAsync(new ArgumentException("Not found."));
+
+        var result = await EventEndpoints.UpdateAsync(1, new UpdateEventDto(), _user, _serviceMock.Object);
+
+        Assert.Equal("Not found.", Assert.IsType<BadRequest<ErrorResponse>>(result).Value?.Error);
+    }
+
+    [Fact]
     public async Task GetAll_ReturnsUsersEventsAsDtos()
     {
         _serviceMock

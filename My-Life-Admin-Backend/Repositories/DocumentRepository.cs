@@ -59,12 +59,33 @@ public class DocumentRepository : IDocumentRepository
 
     public async Task<IEnumerable<Document>> SearchAsync(int userId, string query)
     {
+        if (_context.Database.IsNpgsql())
+        {
+            return await SearchIgnoringCaseAsync(userId, query);
+        }
+
         return await _context.Documents
             .Where(d => d.UserId == userId)
             .Where(d =>
                 d.Title.Contains(query) ||
                 (d.Description != null && d.Description.Contains(query)) ||
                 (d.Category != null && d.Category.Contains(query)))
+            .ToListAsync();
+    }
+
+    // SQL Server ignores case by itself; PostgreSQL only does it with ILIKE.
+    private async Task<IEnumerable<Document>> SearchIgnoringCaseAsync(int userId, string query)
+    {
+        const string escape = "\\";
+        var escaped = query.Replace(escape, escape + escape).Replace("%", escape + "%").Replace("_", escape + "_");
+        var pattern = $"%{escaped}%";
+
+        return await _context.Documents
+            .Where(d => d.UserId == userId)
+            .Where(d =>
+                EF.Functions.ILike(d.Title, pattern, escape) ||
+                (d.Description != null && EF.Functions.ILike(d.Description, pattern, escape)) ||
+                (d.Category != null && EF.Functions.ILike(d.Category, pattern, escape)))
             .ToListAsync();
     }
 

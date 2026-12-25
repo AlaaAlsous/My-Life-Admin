@@ -1,11 +1,18 @@
 using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using My_Life_Admin.Models;
+using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 
 namespace My_Life_Admin.Services;
 
-public class RegisterService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher) : IRegisterService
+public class RegisterService(
+    IUserRepository userRepository,
+    IPasswordHasher<User> passwordHasher,
+    IOptions<RegistrationOptions> registrationOptions) : IRegisterService
 {
     public const int MaxNameLength = 200;
     public const int MaxEmailLength = 256;
@@ -15,10 +22,16 @@ public class RegisterService(IUserRepository userRepository, IPasswordHasher<Use
     public const string NameTooLongError = "Name is too long.";
     public const string InvalidEmailError = "A valid email address is required.";
     public const string PasswordTooShortError = "Password must be at least 8 characters.";
+    public const string InvalidCodeError = "The invite code is not correct.";
     public const string EmailTakenError = "Email is already registered.";
 
-    public async Task<RegisterResult> RegisterAsync(string name, string email, string password)
+    public async Task<RegisterResult> RegisterAsync(string name, string email, string password, string? code = null)
     {
+        if (!IsValidCode(code))
+        {
+            return Invalid(InvalidCodeError);
+        }
+
         if (string.IsNullOrWhiteSpace(name))
         {
             return Invalid(NameRequiredError);
@@ -56,6 +69,12 @@ public class RegisterService(IUserRepository userRepository, IPasswordHasher<Use
 
     private static RegisterResult Invalid(string message) =>
         RegisterResult.Failure(RegisterError.InvalidInput, message);
+
+    private bool IsValidCode(string? code) =>
+        !registrationOptions.Value.CodeRequired ||
+        CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(code?.Trim() ?? string.Empty),
+            Encoding.UTF8.GetBytes(registrationOptions.Value.Code!.Trim()));
 
     private static bool IsValidEmail(string? email)
     {

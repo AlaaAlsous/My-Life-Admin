@@ -87,11 +87,18 @@ public static class ReminderEndpoints
             ReminderDate = dto.ReminderDate
         };
 
-        var created = await reminderService.AddAsync(reminder);
+        try
+        {
+            var created = await reminderService.AddAsync(reminder);
 
-        return TypedResults.Created(
-            $"/api/reminders/{created.Id}",
-            ToDto(created));
+            return TypedResults.Created(
+                $"/api/reminders/{created.Id}",
+                ToDto(created));
+        }
+        catch (ArgumentException ex)
+        {
+            return TypedResults.BadRequest(new ErrorResponse(ex.Message));
+        }
     }
 
     public static async Task<IResult> UpdateAsync(
@@ -112,14 +119,21 @@ public static class ReminderEndpoints
             ReminderDate = dto.ReminderDate
         };
 
-        var updated = await reminderService.UpdateAsync(
-            id,
-            userId,
-            changes);
+        try
+        {
+            var updated = await reminderService.UpdateAsync(
+                id,
+                userId,
+                changes);
 
-        return updated is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(ToDto(updated));
+            return updated is null
+                ? TypedResults.NotFound()
+                : TypedResults.Ok(ToDto(updated));
+        }
+        catch (ArgumentException ex)
+        {
+            return TypedResults.BadRequest(new ErrorResponse(ex.Message));
+        }
     }
 
     public static async Task<IResult> DeleteAsync(

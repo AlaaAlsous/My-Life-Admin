@@ -61,6 +61,9 @@ export class LoginModal {
     if (err.status === 400 || err.status === 401) {
       return 'Incorrect email or password.';
     }
+    if (err.status === 429) {
+      return 'Too many attempts. Wait a minute and try again.';
+    }
     if (err.status === 0) {
       return 'Could not reach the server. Please try again later.';
     }

@@ -14,8 +14,30 @@
 ![Entity Framework Core](https://img.shields.io/badge/EF%20Core-68217A?logo=dotnet&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
 ![xUnit](https://img.shields.io/badge/xUnit-512BD4?logo=dotnet&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
+
+#### Startsida
+
+![Startsida](Assets/Home%20Page.png)
+
+#### Dashboard
+
+![Dashboard](Assets/Dashboard.png)
+
+#### Dokument
+
+![Dokument](Assets/Documents.png)
+
+#### Händelser
+
+![Händelser](Assets/Events.png)
+
+#### Inställningar
+
+![Inställningar](Assets/Settings.png)
 
 ## Beskrivning
 
@@ -43,7 +65,7 @@ Systemet låter användare:
 - Ladda upp dokument (PDF och bilder, max 10 MB)
 - Sök, visa, redigera, ladda ner och radera dokument
 - Utgångsdatum skapar automatiskt en kalenderhändelse
-- AI-baserad dokumentanalys med automatisk textutvinning och metadat förslag (Azure Document Intelligence)
+- AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Azure Document Intelligence)
 - Fillagring lokalt (utveckling) eller i Azure Blob Storage (produktion)
 
 ### Kalender & Händelser
@@ -94,7 +116,7 @@ Projektet är uppdelat i tre delar:
 - Entity Framework Core
 - JWT-autentisering
 - SQLite (development)
-- SQL Server (production / Azure SQL)
+- PostgreSQL eller SQL Server / Azure SQL (production)
 - Azure Blob Storage (fillagring i produktion)
 - Azure OpenAI + Azure Document Intelligence (valfria integrationer)
 
@@ -108,7 +130,7 @@ Projektet är uppdelat i tre delar:
 
 ### Tester
 
-- **Backend-tester** (xUnit) — `My-Life-Admin-Backend.Tests`
+- **Backend-tester** (xUnit, Moq, EF Core InMemory) — `My-Life-Admin-Backend.Tests`
 - **Frontend-tester** (Vitest) — i `My-Life-Admin-Frontend`
 - **E2E-tester** (Playwright) — `E2E`
 
@@ -120,6 +142,7 @@ Projektet är uppdelat i tre delar:
 
 - `POST /api/auth/register` → Registrera konto
 - `POST /api/auth/login` → Logga in (returnerar JWT)
+- `GET /api/auth/registration` → Visar om en inbjudningskod krävs
 
 ---
 
@@ -175,6 +198,10 @@ Projektet är uppdelat i tre delar:
 
 - `GET /api/settings/` → Hämta användarinställningar
 - `PUT /api/settings/` → Uppdatera användarinställningar
+
+#### Övrigt
+
+- `GET /api/health` → Hälsokontroll (kräver ingen inloggning)
 
 ---
 
@@ -256,9 +283,43 @@ dotnet user-secrets set "Email:Password" "DITT_APPLOSENORD"
 dotnet user-secrets set "Email:FromEmail" "din-epost@gmail.com"
 ```
 
+## CI/CD (GitHub Actions)
+
+Projektet har fem workflows i `.github/workflows/`:
+
+| Workflow         | Fil                    | Körs                                  | Gör                                                                                                 |
+| ---------------- | ---------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Code Quality     | `code.quality.yml`     | Push och pull request mot `release`   | Kontrollerar formatering (Prettier, `dotnet format`) och bygger frontend och backend utan varningar |
+| Tests            | `tests.yml`            | Push och pull request mot `release`   | Kör backend-tester (xUnit) och frontend-tester (Vitest)                                             |
+| E2E (Playwright) | `e2e.yml`              | Varje natt och manuellt               | Startar appen och kör Playwright-tester i Chromium                                                  |
+| Semantic Version | `semantic-version.yml` | När en pull request mot `main` mergas | Skapar en ny versionstagg (`vX.Y.Z`) utifrån PR:ens etiketter                                       |
+| Deploy to Azure  | `deploy.yml`           | Manuellt                              | Bygger och deployar appen till Azure App Service                                                    |
+
+## Köra med Docker och PostgreSQL
+
+`Dockerfile` bygger frontend och backend till en image som lyssnar på port 8080. Hälsokontroll: `/api/health`.
+Dokument sparas i `/app/Data`, som behöver en volym för att finnas kvar efter en ny deploy.
+Tabellerna skapas automatiskt när appen startar.
+
+| Inställning              | Krävs | Beskrivning                                                                                     |
+| ------------------------ | ----- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Ja    | `postgres://user:password@host:5432/databas`                                                    |
+| `Jwt__SigningKey`        | Ja    | Lång slumpad hemlighet (minst 32 tecken)                                                        |
+| `Registration__Code`     | Nej   | Inbjudningskod för att skapa konto. Tom betyder att vem som helst kan registrera sig            |
+| `ClientIpHeader`         | Nej   | `CF-Connecting-IP` bakom Cloudflare, så att gränsen för inloggningsförsök räknas per besökare   |
+| `Ai__Endpoint`           | Nej   | Till exempel `https://api.groq.com/openai/v1`                                                   |
+| `Ai__ApiKey`             | Nej   | API-nyckeln                                                                                     |
+| `Ai__Deployment`         | Nej   | Till exempel `openai/gpt-oss-120b`                                                              |
+| `Ai__WebSearchTool`      | Nej   | `browser_search` för Groq, `web_search` för Azure OpenAI (standard), tom stänger av webbsökning |
+| `Ai__ReasoningEffort`    | Nej   | `low` rekommenderas för Groq                                                                    |
+| `Ai__MaxHistoryMessages` | Nej   | Lägre värde, till exempel 6, passar tjänster med låga gränser                                   |
+| `Email__*`               | Nej   | Se E-postpåminnelser. Utan dem skickas inga påminnelser                                         |
+
+Utan `DocumentIntelligence`-inställningar läser appen dokument lokalt med Poppler, Tesseract och libheif, som ingår i imagen.
+
 ## Publicering till Azure
 
-Programmet deployas automatiskt via GitHub Actions (`.github/workflows/deploy.yml`).
+Programmet deployas via GitHub Actions (`.github/workflows/deploy.yml`), som startas manuellt.
 
 Secrets som krävs:
 
@@ -278,10 +339,10 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - Angular
 - Tailwind CSS
 - Entity Framework Core
-- SQLite / SQL Server
+- SQLite / PostgreSQL / SQL Server
 - Azure (App Service, SQL, Blob Storage, OpenAI, Document Intelligence)
 - JWT
-- xUnit / Vitest / Playwright
+- xUnit / Moq / Vitest / Playwright
 - GitHub Actions
 
 ---
@@ -292,4 +353,3 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - Jesper Flodkvist Olofsson
 - Johan Norgren
 - Max Holmström
-

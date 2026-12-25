@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using My_Life_Admin.Options;
 using My_Life_Admin.Services;
 
 namespace My_Life_Admin.Endpoints;
@@ -6,14 +8,19 @@ public static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/auth/login", LoginAsync).AllowAnonymous();
-        app.MapPost("/api/auth/register", RegisterAsync).AllowAnonymous();
+        app.MapPost("/api/auth/login", LoginAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
+        app.MapPost("/api/auth/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
+        app.MapGet("/api/auth/registration", GetRegistrationInfo).AllowAnonymous();
         return app;
     }
 
+    public static IResult GetRegistrationInfo(IOptions<RegistrationOptions> options) =>
+        TypedResults.Ok(new RegistrationInfoResponse(options.Value.CodeRequired));
+
     public static async Task<IResult> RegisterAsync(RegisterRequest request, IRegisterService registerService)
     {
-        var result = await registerService.RegisterAsync(request.Name, request.Email, request.Password);
+        var result = await registerService.RegisterAsync(
+            request.Name, request.Email, request.Password, request.Code);
 
         if (result.Succeeded && result.User is { } user)
         {
