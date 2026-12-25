@@ -55,6 +55,7 @@ Systemet låter användare:
 - Se en dashboard med nyligen tillagda dokument, kommande händelser och senaste påminnelser
 - Chatta med en AI-assistent (globalt och per dokument) med webbsökning
 - Mörkt läge och e-postnotiser som sparas per användare
+- Installera appen på mobil och dator
 
 ---
 
