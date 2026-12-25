@@ -73,6 +73,21 @@ public class UserRepositoryTests : IDisposable
         await Assert.ThrowsAsync<DbUpdateException>(() => _repository.AddUserAsync(NewUser("anna@example.com")));
     }
 
+    [Fact]
+    public async Task TryReplacePasswordHashAsync_OnlyReplacesTheExpectedHash()
+    {
+        var user = NewUser("anna@example.com");
+        await _repository.AddUserAsync(user);
+        await _repository.AddUserAsync(NewUser("bo@example.com"));
+
+        Assert.True(await _repository.TryReplacePasswordHashAsync(user.Id, "hash", "new-hash"));
+        Assert.False(await _repository.TryReplacePasswordHashAsync(user.Id, "hash", "other-hash"));
+
+        Assert.Equal("new-hash", await _repository.GetPasswordHashAsync(user.Id));
+        Assert.Equal("hash", await _repository.GetPasswordHashAsync(user.Id + 1));
+        Assert.Null(await _repository.GetPasswordHashAsync(999));
+    }
+
     private static User NewUser(string email) =>
         new() { Name = "Anna", Email = email, PasswordHash = "hash" };
 }
