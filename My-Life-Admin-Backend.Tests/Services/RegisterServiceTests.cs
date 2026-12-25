@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using My_Life_Admin.Models;
+using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
 
@@ -17,7 +18,33 @@ public class RegisterServiceTests
 
     public RegisterServiceTests()
     {
-        _service = new RegisterService(_repository, _hasher);
+        _service = CreateService(code: null);
+    }
+
+    private RegisterService CreateService(string? code) =>
+        new(_repository, _hasher, Microsoft.Extensions.Options.Options.Create(new RegistrationOptions { Code = code }));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("wrong")]
+    [InlineData("FAMILY")]
+    public async Task RegisterAsync_WrongInviteCode_FailsWithoutTouchingRepository(string? code)
+    {
+        var result = await CreateService("family").RegisterAsync(Name, Email, Password, code);
+
+        Assert.Equal(RegisterError.InvalidInput, result.Error);
+        Assert.Equal(RegisterService.InvalidCodeError, result.Message);
+        Assert.Equal(0, _repository.LookupCount);
+        Assert.Empty(_repository.Users);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_CorrectInviteCode_CreatesUser()
+    {
+        var result = await CreateService("family").RegisterAsync(Name, Email, Password, " family ");
+
+        Assert.True(result.Succeeded);
     }
 
     [Fact]

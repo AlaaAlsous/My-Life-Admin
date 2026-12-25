@@ -23,26 +23,48 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-{
-    if (builder.Environment.IsDevelopment())
-    {
-        options.UseSqlite(builder.Configuration.GetConnectionString("SqliteConnection"));
-    }
-    else
-    {
-        var connectionString = builder.Configuration.GetConnectionString("SqlServerConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException(
-                "Connection string 'SqlServerConnection' is missing. " +
-                "Set the ConnectionStrings__SqlServerConnection environment variable " +
-                "(or the matching Azure App Service setting).");
-        }
+var databaseUrl = builder.Configuration["DATABASE_URL"];
+var usesPostgres = !string.IsNullOrWhiteSpace(databaseUrl);
 
-        options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
-    }
-});
+if (usesPostgres)
+{
+    builder.Services.AddDbContext<ApplicationDbContext, PostgresApplicationDbContext>(options =>
+        options.UseNpgsql(PostgresConnection.FromUrl(databaseUrl!), npgsql => npgsql.EnableRetryOnFailure()));
+}
+else
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            options.UseSqlite(builder.Configuration.GetConnectionString("SqliteConnection"));
+        }
+        else
+        {
+            var connectionString = builder.Configuration.GetConnectionString("SqlServerConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "No database is configured. Set DATABASE_URL for PostgreSQL, or the " +
+                    "ConnectionStrings__SqlServerConnection environment variable for SQL Server " +
+                    "(or the matching Azure App Service setting).");
+            }
+
+            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
+        }
+    });
+}
+
+builder.Services.Configure<RegistrationOptions>(
+    builder.Configuration.GetSection(RegistrationOptions.SectionName));
+builder.Services.AddAuthRateLimiter();
+
+var clientIpHeader = builder.Configuration["ClientIpHeader"];
+var readsClientIpFromHeader = !string.IsNullOrWhiteSpace(clientIpHeader);
+if (readsClientIpFromHeader)
+{
+    builder.Services.AddClientIpFromHeader(clientIpHeader!);
+}
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
@@ -117,9 +139,15 @@ var documentIntelligenceOptions =
     builder.Configuration.GetSection(DocumentIntelligenceOptions.SectionName).Get<DocumentIntelligenceOptions>()
     ?? new DocumentIntelligenceOptions();
 
+builder.Services.Configure<LocalOcrOptions>(builder.Configuration.GetSection(LocalOcrOptions.SectionName));
+
 if (documentIntelligenceOptions.IsConfigured)
 {
     builder.Services.AddSingleton<IDocumentAnalyzer, DocumentIntelligenceDocumentAnalyzer>();
+}
+else if (builder.Configuration.GetSection(LocalOcrOptions.SectionName).Get<LocalOcrOptions>() is { Enabled: true })
+{
+    builder.Services.AddSingleton<IDocumentAnalyzer, LocalDocumentAnalyzer>();
 }
 else
 {
@@ -160,7 +188,12 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+if (readsClientIpFromHeader)
+{
+    app.UseForwardedHeaders();
+}
+
+if (app.Environment.IsDevelopment() || usesPostgres)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -182,9 +215,16 @@ using (var scope = app.Services.CreateScope())
 
 app.UseCors();
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
+// Browsers and Cloudflare check for a newer version, so a deploy is visible at once.
+var staticFiles = new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
+};
 
+app.UseDefaultFiles();
+app.UseStaticFiles(staticFiles);
+
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -197,6 +237,6 @@ app.MapReminderEndpoints();
 app.MapChatEndpoints();
 app.MapUserSettingsEndpoints();
 
-app.MapFallbackToFile("index.html").AllowAnonymous();
+app.MapFallbackToFile("index.html", staticFiles).AllowAnonymous();
 
 app.Run();

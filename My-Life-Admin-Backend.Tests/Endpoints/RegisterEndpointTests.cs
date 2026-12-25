@@ -29,9 +29,9 @@ public class RegisterEndpointTests
     {
         _registerService.Result = RegisterResult.Success(new User { Id = 1 });
 
-        await AuthEndpoints.RegisterAsync(new RegisterRequest("Anna", "anna@example.com", "pw"), _registerService);
+        await AuthEndpoints.RegisterAsync(new RegisterRequest("Anna", "anna@example.com", "pw", "code"), _registerService);
 
-        Assert.Equal(("Anna", "anna@example.com", "pw"), _registerService.LastCall);
+        Assert.Equal(("Anna", "anna@example.com", "pw", "code"), _registerService.LastCall);
     }
 
     [Fact]
@@ -62,11 +62,11 @@ public class RegisterEndpointTests
         public RegisterResult Result { get; set; } =
             RegisterResult.Failure(RegisterError.InvalidInput, RegisterService.InvalidEmailError);
 
-        public (string Name, string Email, string Password)? LastCall { get; private set; }
+        public (string Name, string Email, string Password, string? Code)? LastCall { get; private set; }
 
-        public Task<RegisterResult> RegisterAsync(string name, string email, string password)
+        public Task<RegisterResult> RegisterAsync(string name, string email, string password, string? code = null)
         {
-            LastCall = (name, email, password);
+            LastCall = (name, email, password, code);
             return Task.FromResult(Result);
         }
     }
