@@ -98,7 +98,7 @@ export class EventComponent implements OnInit, OnDestroy {
       case ReminderStatus.Skipped:
         return 'Skipped';
       default:
-        return 'Pending';
+        return reminder.nextAttemptAt ? 'Retrying' : 'Pending';
     }
   }
 

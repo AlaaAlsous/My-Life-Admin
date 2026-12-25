@@ -327,7 +327,11 @@
                     />
                   </svg>
                   <span class="text-text">
-                    @if (reminder.status === ReminderStatus.Pending) {
+                    @if (reminder.status === ReminderStatus.Pending && reminder.nextAttemptAt) {
+                      <span class="font-medium text-text">
+                        Not sent yet, trying again {{ reminder.nextAttemptAt | date: 'short' }}
+                      </span>
+                    } @else if (reminder.status === ReminderStatus.Pending) {
                       <span class="font-medium text-text">Reminder set</span>
                     } @else if (reminder.status === ReminderStatus.Sent) {
                       <span class="font-medium text-success">

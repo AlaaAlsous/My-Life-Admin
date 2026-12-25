@@ -87,7 +87,10 @@ describe('EventComponent', () => {
     expect(details?.querySelector('a')?.getAttribute('href')).toBe('/documents/7');
   });
 
-  async function openReminder(setupResult: ReturnType<typeof setup>) {
+  async function openReminder(
+    setupResult: ReturnType<typeof setup>,
+    nextAttemptAt: string | null = null,
+  ) {
     const { fixture, http, el } = setupResult;
     http.expectOne((r) => r.url === eventsUrl && r.params.has('from')).flush([event]);
     http.expectOne(remindersUrl).flush([
@@ -99,6 +102,7 @@ describe('EventComponent', () => {
         reminderDate: '2026-12-01T00:00:00Z',
         sentAt: null,
         status: 0,
+        nextAttemptAt,
       },
     ]);
     await fixture.whenStable();
@@ -110,6 +114,14 @@ describe('EventComponent', () => {
     ) as HTMLButtonElement;
     return button;
   }
+
+  it('shows that a failed reminder will be sent again', async () => {
+    const s = setup();
+    await openReminder(s, '2026-12-01T00:05:00Z');
+
+    expect(s.el.textContent).toContain('Not sent yet, trying again');
+    expect(s.el.textContent).not.toContain('Reminder set');
+  });
 
   it('does not delete a reminder when the confirmation is cancelled', async () => {
     const s = setup();
