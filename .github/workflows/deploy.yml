@@ -2,9 +2,6 @@ name: Deploy to Azure
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 env:
   DOTNET_VERSION: "10.0.x"
@@ -31,7 +28,7 @@ jobs:
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.13
           dotnet restore My-Life-Admin-Backend/MyLife-Admin.csproj
-          dotnet ef database update --project My-Life-Admin-Backend/MyLife-Admin.csproj
+          dotnet ef database update --context ApplicationDbContext --project My-Life-Admin-Backend/MyLife-Admin.csproj
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

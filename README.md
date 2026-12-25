@@ -116,7 +116,7 @@ Projektet är uppdelat i tre delar:
 - Entity Framework Core
 - JWT-autentisering
 - SQLite (development)
-- SQL Server (production / Azure SQL)
+- PostgreSQL eller SQL Server / Azure SQL (production)
 - Azure Blob Storage (fillagring i produktion)
 - Azure OpenAI + Azure Document Intelligence (valfria integrationer)
 
@@ -142,6 +142,7 @@ Projektet är uppdelat i tre delar:
 
 - `POST /api/auth/register` → Registrera konto
 - `POST /api/auth/login` → Logga in (returnerar JWT)
+- `GET /api/auth/registration` → Visar om en inbjudningskod krävs
 
 ---
 
@@ -292,11 +293,33 @@ Projektet har fem workflows i `.github/workflows/`:
 | Tests            | `tests.yml`            | Push och pull request mot `release`   | Kör backend-tester (xUnit) och frontend-tester (Vitest)                                             |
 | E2E (Playwright) | `e2e.yml`              | Varje natt och manuellt               | Startar appen och kör Playwright-tester i Chromium                                                  |
 | Semantic Version | `semantic-version.yml` | När en pull request mot `main` mergas | Skapar en ny versionstagg (`vX.Y.Z`) utifrån PR:ens etiketter                                       |
-| Deploy to Azure  | `deploy.yml`           | Push till `main` och manuellt         | Bygger och deployar appen till Azure App Service                                                    |
+| Deploy to Azure  | `deploy.yml`           | Manuellt                              | Bygger och deployar appen till Azure App Service                                                    |
+
+## Köra med Docker och PostgreSQL
+
+`Dockerfile` bygger frontend och backend till en image som lyssnar på port 8080. Hälsokontroll: `/api/health`.
+Dokument sparas i `/app/Data`, som behöver en volym för att finnas kvar efter en ny deploy.
+Tabellerna skapas automatiskt när appen startar.
+
+| Inställning              | Krävs | Beskrivning                                                                                     |
+| ------------------------ | ----- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Ja    | `postgres://user:password@host:5432/databas`                                                    |
+| `Jwt__SigningKey`        | Ja    | Lång slumpad hemlighet (minst 32 tecken)                                                        |
+| `Registration__Code`     | Nej   | Inbjudningskod för att skapa konto. Tom betyder att vem som helst kan registrera sig            |
+| `ClientIpHeader`         | Nej   | `CF-Connecting-IP` bakom Cloudflare, så att gränsen för inloggningsförsök räknas per besökare   |
+| `Ai__Endpoint`           | Nej   | Till exempel `https://api.groq.com/openai/v1`                                                   |
+| `Ai__ApiKey`             | Nej   | API-nyckeln                                                                                     |
+| `Ai__Deployment`         | Nej   | Till exempel `openai/gpt-oss-120b`                                                              |
+| `Ai__WebSearchTool`      | Nej   | `browser_search` för Groq, `web_search` för Azure OpenAI (standard), tom stänger av webbsökning |
+| `Ai__ReasoningEffort`    | Nej   | `low` rekommenderas för Groq                                                                    |
+| `Ai__MaxHistoryMessages` | Nej   | Lägre värde, till exempel 6, passar tjänster med låga gränser                                   |
+| `Email__*`               | Nej   | Se E-postpåminnelser. Utan dem skickas inga påminnelser                                         |
+
+Utan `DocumentIntelligence`-inställningar läser appen dokument lokalt med Poppler, Tesseract och libheif, som ingår i imagen.
 
 ## Publicering till Azure
 
-Programmet deployas automatiskt via GitHub Actions (`.github/workflows/deploy.yml`).
+Programmet deployas via GitHub Actions (`.github/workflows/deploy.yml`), som startas manuellt.
 
 Secrets som krävs:
 
@@ -316,7 +339,7 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - Angular
 - Tailwind CSS
 - Entity Framework Core
-- SQLite / SQL Server
+- SQLite / PostgreSQL / SQL Server
 - Azure (App Service, SQL, Blob Storage, OpenAI, Document Intelligence)
 - JWT
 - xUnit / Moq / Vitest / Playwright
