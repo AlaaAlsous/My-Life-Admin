@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LoginService } from './login.service';
 
@@ -12,9 +12,12 @@ export class LoginModal {
   private readonly fb = inject(FormBuilder);
   private readonly loginService = inject(LoginService);
 
+  readonly notice = input<string | null>(null);
+
   readonly closed = output<void>();
   readonly loggedIn = output<void>();
   readonly registerRequested = output<void>();
+  readonly forgotPasswordRequested = output<void>();
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

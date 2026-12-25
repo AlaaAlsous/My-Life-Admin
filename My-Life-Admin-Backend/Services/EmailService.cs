@@ -6,10 +6,26 @@ public class EmailService(
     IConfiguration configuration,
     IEmailSender emailSender) : IEmailService
 {
-    public async Task SendReminderAsync(
+    public Task SendReminderAsync(
         string email,
         string subject,
-        string message)
+        string message) =>
+        SendAsync(email, subject, message);
+
+    public Task SendPasswordResetAsync(string email, string link) =>
+        SendAsync(
+            email,
+            "Reset your My Life Admin password",
+            $"""
+            Someone asked to reset the password for your My Life Admin account.
+
+            Choose a new password here:
+            {link}
+
+            The link works once and for {PasswordResetService.LinkLifetime.TotalMinutes:0} minutes. If you did not ask for this, ignore this email.
+            """);
+
+    private async Task SendAsync(string email, string subject, string message)
     {
         var fromEmail = configuration["Email:FromEmail"];
 

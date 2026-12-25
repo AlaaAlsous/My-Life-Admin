@@ -174,5 +174,10 @@ public class RegisterServiceTests
             Users.Add(user);
             return Task.CompletedTask;
         }
+
+        public Task<string?> GetPasswordHashAsync(int id) => throw new NotSupportedException();
+
+        public Task<bool> TryReplacePasswordHashAsync(int id, string currentHash, string newHash) =>
+            throw new NotSupportedException();
     }
 }

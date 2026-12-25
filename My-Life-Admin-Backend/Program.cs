@@ -86,6 +86,9 @@ builder.Services.AddScoped<DocumentEventBackfill>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddSingleton<IPasswordResetMailer, PasswordResetMailer>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+builder.Services.AddScoped<ISessionValidator, SessionValidator>();
 
 builder.Services.Configure<FileStorageOptions>(
     builder.Configuration.GetSection(FileStorageOptions.SectionName));
@@ -179,6 +182,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
             ClockSkew = TimeSpan.Zero
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sessionValidator = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
+                if (!await sessionValidator.IsValidAsync(context.Principal))
+                {
+                    context.Fail("The session has ended.");
+                }
+            }
         };
     });
 builder.Services.AddAuthorizationBuilder()

@@ -38,7 +38,8 @@ public sealed class TokenService(IOptions<JwtOptions> jwtOptions) : ITokenServic
             new(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Email, user.Email),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(PasswordStamp.ClaimType, PasswordStamp.Create(user.PasswordHash, _jwtOptions.SigningKey))
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.SigningKey));

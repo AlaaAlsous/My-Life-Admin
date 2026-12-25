@@ -1,9 +1,20 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { ChatWidget } from '../chat/chat-widget';
 import { LoginModal } from '../login/login-modal';
+import { ForgotPasswordModal } from '../password-reset/forgot-password-modal';
+import { ResetPasswordModal } from '../password-reset/reset-password-modal';
 import { RegisterModal } from '../register/register-modal';
+
+const resetFragmentPrefix = 'reset=';
 
 export interface NavLink {
   path: string;
@@ -12,7 +23,16 @@ export interface NavLink {
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LoginModal, RegisterModal, ChatWidget],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LoginModal,
+    RegisterModal,
+    ForgotPasswordModal,
+    ResetPasswordModal,
+    ChatWidget,
+  ],
   templateUrl: './app-layout.html',
 })
 export class AppLayout {
@@ -25,6 +45,9 @@ export class AppLayout {
   protected readonly isLoggedIn = this.tokenService.isLoggedIn;
   protected readonly showLogin = signal(false);
   protected readonly showRegister = signal(false);
+  protected readonly showForgotPassword = signal(false);
+  protected readonly resetToken = signal<string | null>(null);
+  protected readonly loginNotice = signal<string | null>(null);
   protected readonly menuOpen = signal(false);
 
   protected readonly userName = computed(() => {
@@ -49,13 +72,42 @@ export class AppLayout {
 
   protected readonly currentYear = new Date().getFullYear();
 
-  protected switchToRegister(): void {
+  constructor() {
+    inject(ActivatedRoute)
+      .fragment.pipe(takeUntilDestroyed())
+      .subscribe((fragment) => {
+        if (fragment?.startsWith(resetFragmentPrefix)) {
+          this.openPasswordReset(fragment.slice(resetFragmentPrefix.length));
+        }
+      });
+  }
+
+  protected closeLogin(): void {
     this.showLogin.set(false);
+    this.loginNotice.set(null);
+  }
+
+  protected switchToForgotPassword(): void {
+    this.resetToken.set(null);
+    this.closeLogin();
+    this.showForgotPassword.set(true);
+  }
+
+  protected onPasswordChanged(): void {
+    this.resetToken.set(null);
+    this.tokenService.clearToken();
+    this.loginNotice.set('Your password has been changed. Log in with the new one.');
+    this.showLogin.set(true);
+  }
+
+  protected switchToRegister(): void {
+    this.closeLogin();
     this.showRegister.set(true);
   }
 
   protected switchToLogin(): void {
     this.showRegister.set(false);
+    this.showForgotPassword.set(false);
     this.showLogin.set(true);
   }
 
@@ -75,6 +127,15 @@ export class AppLayout {
 
   protected closeMenu(): void {
     this.menuOpen.set(false);
+  }
+
+  // Removes the token from the address bar and the history.
+  private openPasswordReset(token: string): void {
+    this.showLogin.set(false);
+    this.showRegister.set(false);
+    this.showForgotPassword.set(false);
+    this.resetToken.set(token);
+    void this.router.navigateByUrl('/', { replaceUrl: true });
   }
 
   private toLabel(path: string): string {

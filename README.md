@@ -97,6 +97,8 @@ Systemet låter användare:
 ### Konto & Inställningar
 
 - Registrering och inloggning (JWT)
+- Glömt lösenord: länk via e-post som gäller en gång och i 30 minuter
+- Ett nytt lösenord loggar ut alla enheter
 - Mörkt läge och e-postnotiser sparas per användare
 
 ### Gränssnitt
@@ -144,6 +146,8 @@ Projektet är uppdelat i tre delar:
 
 - `POST /api/auth/register` → Registrera konto
 - `POST /api/auth/login` → Logga in (returnerar JWT)
+- `POST /api/auth/forgot-password` → Skicka en länk för att välja ett nytt lösenord
+- `POST /api/auth/reset-password` → Välj ett nytt lösenord med länken
 - `GET /api/auth/registration` → Visar om en inbjudningskod krävs
 
 ---
@@ -275,7 +279,10 @@ dotnet user-secrets set "DocumentIntelligence:Endpoint" "https://din-resurs.cogn
 dotnet user-secrets set "DocumentIntelligence:ApiKey" "DIN_API_NYCKEL"
 ```
 
-### E-postpåminnelser (SMTP)
+### E-post (SMTP)
+
+Används för påminnelser och för länken som återställer ett glömt lösenord. Länken går till adressen i `PublicUrl`.
+Utan SMTP skrivs länken i loggen under utveckling.
 
 ```
 dotnet user-secrets set "Email:SmtpHost" "smtp.gmail.com"
@@ -315,7 +322,8 @@ Tabellerna skapas automatiskt när appen startar.
 | `Ai__WebSearchTool`      | Nej   | `browser_search` för Groq, `web_search` för Azure OpenAI (standard), tom stänger av webbsökning |
 | `Ai__ReasoningEffort`    | Nej   | `low` rekommenderas för Groq                                                                    |
 | `Ai__MaxHistoryMessages` | Nej   | Lägre värde, till exempel 6, passar tjänster med låga gränser                                   |
-| `Email__*`               | Nej   | Se E-postpåminnelser. Utan dem skickas inga påminnelser                                         |
+| `Email__*`               | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
+| `PublicUrl`              | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
 
 Utan `DocumentIntelligence`-inställningar läser appen dokument lokalt med Poppler, Tesseract och libheif, som ingår i imagen.
 

@@ -189,9 +189,25 @@
 
 @if (showLogin()) {
   <app-login-modal
-    (closed)="showLogin.set(false)"
+    [notice]="loginNotice()"
+    (closed)="closeLogin()"
     (loggedIn)="onLoggedIn()"
     (registerRequested)="switchToRegister()"
+    (forgotPasswordRequested)="switchToForgotPassword()"
+  />
+}
+@if (showForgotPassword()) {
+  <app-forgot-password-modal
+    (closed)="showForgotPassword.set(false)"
+    (loginRequested)="switchToLogin()"
+  />
+}
+@if (resetToken(); as token) {
+  <app-reset-password-modal
+    [token]="token"
+    (closed)="resetToken.set(null)"
+    (passwordChanged)="onPasswordChanged()"
+    (newLinkRequested)="switchToForgotPassword()"
   />
 }
 @if (showRegister()) {

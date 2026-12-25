@@ -10,4 +10,8 @@ public sealed record RegisterResponse(int Id, string Name, string Email);
 
 public sealed record RegistrationInfoResponse(bool CodeRequired);
 
+public sealed record ForgotPasswordRequest(string? Email);
+
+public sealed record ResetPasswordRequest(string? Token, string? NewPassword);
+
 public sealed record ErrorResponse(string Error);

@@ -111,4 +111,24 @@ public class EmailServiceTests
             x => x.SendAsync(It.IsAny<MailMessage>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task SendPasswordResetAsync_SendsLinkAndLifetime()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Email:FromEmail"] = "sender@example.com" })
+            .Build();
+        var emailSender = new Mock<IEmailSender>();
+        string? body = null;
+        emailSender
+            .Setup(x => x.SendAsync(It.IsAny<MailMessage>()))
+            .Callback<MailMessage>(message => body = message.Body)
+            .Returns(Task.CompletedTask);
+
+        await new EmailService(configuration, emailSender.Object)
+            .SendPasswordResetAsync("anna@example.com", "https://life.example.com/#reset=token");
+
+        Assert.Contains("https://life.example.com/#reset=token", body);
+        Assert.Contains("30 minutes", body);
+    }
 }
