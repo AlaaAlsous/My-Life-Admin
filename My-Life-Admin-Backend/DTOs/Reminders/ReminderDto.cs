@@ -11,4 +11,5 @@ public class ReminderDto
     public DateTime ReminderDate { get; set; }
     public DateTime? SentAt { get; set; }
     public ReminderStatus Status { get; set; }
+    public DateTime? NextAttemptAt { get; set; }
 }

@@ -163,7 +163,8 @@ public static class ReminderEndpoints
             DocumentId = reminder.DocumentId,
             ReminderDate = reminder.ReminderDate,
             SentAt = reminder.SentAt,
-            Status = reminder.Status
+            Status = reminder.Status,
+            NextAttemptAt = reminder.NextAttemptAt
         };
     }
 }

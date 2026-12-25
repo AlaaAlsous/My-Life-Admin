@@ -7,6 +7,9 @@ public class ReminderBackgroundService(
     ILogger<ReminderBackgroundService> logger)
     : BackgroundService
 {
+    // Emails that were sent but could not be saved as sent, so they are not sent twice.
+    private readonly HashSet<int> _sentButNotSaved = [];
+
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
@@ -39,6 +42,12 @@ public class ReminderBackgroundService(
 
             foreach (var reminder in reminders)
             {
+                if (_sentButNotSaved.Contains(reminder.Id))
+                {
+                    await MarkAsSentAsync(reminderService, reminder);
+                    continue;
+                }
+
                 try
                 {
                     if (reminder.User.Settings is { EmailNotifications: false })
@@ -54,10 +63,6 @@ public class ReminderBackgroundService(
                         reminder.User.Email,
                         "Reminder",
                         CreateMessage(reminder));
-
-                    await reminderService.MarkAsSentAsync(
-                        reminder.Id,
-                        reminder.UserId);
                 }
                 catch (Exception ex)
                 {
@@ -69,7 +74,11 @@ public class ReminderBackgroundService(
                     await reminderService.MarkAsFailedAsync(
                         reminder.Id,
                         reminder.UserId);
+
+                    continue;
                 }
+
+                await MarkAsSentAsync(reminderService, reminder);
             }
         }
         catch (Exception ex)
@@ -78,6 +87,13 @@ public class ReminderBackgroundService(
                 ex,
                 "Failed to process reminders");
         }
+    }
+
+    private async Task MarkAsSentAsync(IReminderService reminderService, Reminder reminder)
+    {
+        _sentButNotSaved.Add(reminder.Id);
+        await reminderService.MarkAsSentAsync(reminder.Id, reminder.UserId);
+        _sentButNotSaved.Remove(reminder.Id);
     }
 
     private static string CreateMessage(Reminder reminder)

@@ -69,7 +69,8 @@ public class ReminderRepository : Repository<Reminder>, IReminderRepository
             .Include(r => r.Document)
             .Where(r =>
                 r.Status == ReminderStatus.Pending &&
-                r.ReminderDate <= now)
+                r.ReminderDate <= now &&
+                (r.NextAttemptAt == null || r.NextAttemptAt <= now))
             .OrderBy(r => r.ReminderDate)
             .ToListAsync();
     }

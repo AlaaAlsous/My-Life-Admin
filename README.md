@@ -79,6 +79,7 @@ Systemet låter användare:
 - Skapa och hantera påminnelser kopplade till event eller dokument
 - E-postaviseringar skickas när en påminnelse infaller
 - Bakgrundstjänst (`ReminderBackgroundService`) som skickar e-post
+- Misslyckade utskick görs om efter 5 min, 30 min, 2 h, 6 h och 24 h
 
 ### Dashboard
 
