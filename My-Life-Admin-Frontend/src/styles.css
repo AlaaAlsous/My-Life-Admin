@@ -41,6 +41,16 @@
   --gh-scrollbar-thumb: #c9b6be;
   --gh-scrollbar-thumb-hover: #bb7e8c;
 }
+@utility px-safe {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+
+@utility p-dialog {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
 @layer base {
   body {
     background-color: var(--color-surface-muted);
