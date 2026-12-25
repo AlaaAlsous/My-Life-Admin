@@ -5,9 +5,10 @@ import { AuthTokenService } from '../auth/auth-token.service';
 import { RegisterModal } from './register-modal';
 
 const registerUrl = 'http://localhost:5076/api/auth/register';
+const infoUrl = 'http://localhost:5076/api/auth/registration';
 const loginUrl = 'http://localhost:5076/api/auth/login';
 
-async function setup() {
+async function setup(codeRequired = false) {
   localStorage.clear();
   await TestBed.configureTestingModule({
     imports: [RegisterModal],
@@ -18,6 +19,9 @@ async function setup() {
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const http = TestBed.inject(HttpTestingController);
+
+  http.expectOne(infoUrl).flush({ codeRequired });
+  fixture.detectChanges();
 
   const setValue = (selector: string, value: string) => {
     const input = el.querySelector<HTMLInputElement>(selector)!;
@@ -34,7 +38,7 @@ async function setup() {
     fixture.detectChanges();
   };
 
-  return { fixture, el, http, fill, submit };
+  return { fixture, el, http, fill, submit, setValue };
 }
 
 describe('RegisterModal', () => {
@@ -89,5 +93,40 @@ describe('RegisterModal', () => {
     fixture.detectChanges();
 
     expect(el.textContent).toContain('This email is already registered.');
+  });
+
+  it('hides the invite code when it is not required', async () => {
+    const { el } = await setup();
+
+    expect(el.querySelector('#register-code')).toBeNull();
+  });
+
+  it('requires the invite code and sends it', async () => {
+    const { el, http, fill, submit, setValue } = await setup(true);
+
+    fill('Anna', 'anna@example.com', 'secret123');
+    submit();
+    expect(el.textContent).toContain('Invite code is required.');
+    http.expectNone(registerUrl);
+
+    setValue('#register-code', 'family');
+    submit();
+    expect(http.expectOne(registerUrl).request.body).toEqual({
+      name: 'Anna',
+      email: 'anna@example.com',
+      password: 'secret123',
+      code: 'family',
+    });
+  });
+
+  it('asks the user to wait after too many attempts', async () => {
+    const { fixture, el, http, fill, submit } = await setup();
+
+    fill('Anna', 'anna@example.com', 'secret123');
+    submit();
+    http.expectOne(registerUrl).flush(null, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Too many attempts.');
   });
 });

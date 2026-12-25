@@ -87,6 +87,23 @@
         }
       </div>
 
+      @if (codeRequired()) {
+        <div>
+          <label for="register-code" class="mb-1 block text-label font-medium">Invite code</label>
+          <input
+            id="register-code"
+            type="text"
+            formControlName="code"
+            autocomplete="off"
+            class="w-full rounded-control border border-border bg-white px-3.5 py-2.5 focus:border-primary"
+            [attr.aria-invalid]="code.invalid && code.touched"
+          />
+          @if (code.touched && code.errors) {
+            <p class="mt-1 text-label text-error" role="alert">Invite code is required.</p>
+          }
+        </div>
+      }
+
       @if (errorMessage(); as message) {
         <p class="rounded-control bg-surface-error px-3 py-2 text-label text-error" role="alert">
           {{ message }}
