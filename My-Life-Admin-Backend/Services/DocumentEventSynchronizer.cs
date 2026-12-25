@@ -15,6 +15,9 @@ public class DocumentEventSynchronizer(
     IEventRepository eventRepository,
     IReminderRepository reminderRepository) : IDocumentEventSynchronizer
 {
+    private const int MaxTitleLength = 200;
+    private const string TitleSuffix = " expires";
+
     public async Task SyncAsync(Document document)
     {
         // A document that is not saved yet cannot have any events.
@@ -76,6 +79,6 @@ public class DocumentEventSynchronizer(
     internal static string TitleFor(Document document)
     {
         var name = string.IsNullOrWhiteSpace(document.Title) ? document.FileName : document.Title;
-        return $"{name} expires";
+        return TextLimit.Cut(name, MaxTitleLength - TitleSuffix.Length) + TitleSuffix;
     }
 }

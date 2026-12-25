@@ -217,6 +217,5 @@ public class ChatService(
         return trimmed;
     }
 
-    private static string Truncate(string value, int maxLength) =>
-        value.Length <= maxLength ? value : value[..maxLength];
+    private static string Truncate(string value, int maxLength) => TextLimit.Cut(value, maxLength);
 }
