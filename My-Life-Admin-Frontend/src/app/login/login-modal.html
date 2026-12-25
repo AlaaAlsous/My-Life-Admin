@@ -23,6 +23,12 @@
       </button>
     </div>
 
+    @if (notice(); as message) {
+      <p class="mb-4 rounded-control bg-surface-muted px-3 py-2 text-label" role="status">
+        {{ message }}
+      </p>
+    }
+
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
       <div>
         <label for="login-email" class="mb-1 block text-label font-medium">Email</label>
@@ -64,6 +70,13 @@
             }
           </p>
         }
+        <button
+          type="button"
+          class="mt-2 text-label font-medium text-primary hover:text-primary-hover"
+          (click)="forgotPasswordRequested.emit()"
+        >
+          Forgot password?
+        </button>
       </div>
 
       @if (errorMessage(); as message) {

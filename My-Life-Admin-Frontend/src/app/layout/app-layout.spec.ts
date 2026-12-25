@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Routes, provideRouter } from '@angular/router';
+import { Router, Routes, provideRouter } from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { AppLayout } from './app-layout';
 
@@ -62,6 +62,18 @@ describe('AppLayout', () => {
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(el.querySelector('header nav')?.classList).not.toContain('hidden');
+  });
+
+  it('opens the dialog for a new password from a reset link and removes the token', async () => {
+    const { fixture, el } = await setup([{ path: '', component: TasksPage }]);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/#reset=a.b.c');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-reset-password-modal')).toBeTruthy();
+    expect(router.url).toBe('/');
   });
 
   it('shows app info in the footer', async () => {
