@@ -5,6 +5,8 @@ namespace My_Life_Admin.Services;
 
 public class SmtpEmailSender(IConfiguration configuration) : IEmailSender
 {
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(30);
+
     public async Task SendAsync(MailMessage message)
     {
         var host = configuration["Email:SmtpHost"];
@@ -18,6 +20,8 @@ public class SmtpEmailSender(IConfiguration configuration) : IEmailSender
             EnableSsl = true
         };
 
-        await smtpClient.SendMailAsync(message);
+        // SmtpClient.Timeout does not apply to async calls.
+        using var timeout = new CancellationTokenSource(Timeout);
+        await smtpClient.SendMailAsync(message, timeout.Token);
     }
 }
