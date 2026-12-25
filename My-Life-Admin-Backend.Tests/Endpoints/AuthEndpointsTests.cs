@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Moq;
 using My_Life_Admin.Endpoints;
 using My_Life_Admin.Models;
 using My_Life_Admin.Services;
@@ -78,6 +79,45 @@ public class AuthEndpointsTests
             LastCall = (email, password);
             return Task.FromResult(Result);
         }
+    }
+
+    [Fact]
+    public async Task ForgotPassword_NotSetUp_ReturnsServiceUnavailable()
+    {
+        var service = new Mock<IPasswordResetService>();
+
+        var result = await AuthEndpoints.ForgotPasswordAsync(new ForgotPasswordRequest("anna@example.com"), service.Object);
+
+        var response = Assert.IsType<JsonHttpResult<ErrorResponse>>(result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, response.StatusCode);
+        service.Verify(s => s.RequestAsync(It.IsAny<string?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ForgotPassword_SetUp_RequestsLink()
+    {
+        var service = new Mock<IPasswordResetService>();
+        service.Setup(s => s.IsAvailable).Returns(true);
+
+        var result = await AuthEndpoints.ForgotPasswordAsync(new ForgotPasswordRequest("anna@example.com"), service.Object);
+
+        Assert.IsType<Accepted>(result);
+        service.Verify(s => s.RequestAsync("anna@example.com"), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResetPassword_ReturnsNoContentOrTheError()
+    {
+        var service = new Mock<IPasswordResetService>();
+        service.Setup(s => s.ResetAsync("used", "NewPassword2!")).ReturnsAsync(PasswordResetService.InvalidLinkError);
+
+        var success = await AuthEndpoints.ResetPasswordAsync(new ResetPasswordRequest("valid", "NewPassword2!"), service.Object);
+        var failure = await AuthEndpoints.ResetPasswordAsync(new ResetPasswordRequest("used", "NewPassword2!"), service.Object);
+
+        Assert.IsType<NoContent>(success);
+        Assert.Equal(
+            PasswordResetService.InvalidLinkError,
+            Assert.IsType<BadRequest<ErrorResponse>>(failure).Value?.Error);
     }
 
     private sealed class FakeTokenService : ITokenService

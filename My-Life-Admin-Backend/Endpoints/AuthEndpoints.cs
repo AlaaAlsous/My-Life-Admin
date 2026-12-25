@@ -6,16 +6,45 @@ namespace My_Life_Admin.Endpoints;
 
 public static class AuthEndpoints
 {
+    public const string ResetUnavailableError = "Password reset by email is not set up.";
+
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/auth/login", LoginAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
         app.MapPost("/api/auth/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
+        app.MapPost("/api/auth/forgot-password", ForgotPasswordAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
+        app.MapPost("/api/auth/reset-password", ResetPasswordAsync).AllowAnonymous().RequireRateLimiting(AuthRateLimiting.PolicyName);
         app.MapGet("/api/auth/registration", GetRegistrationInfo).AllowAnonymous();
         return app;
     }
 
     public static IResult GetRegistrationInfo(IOptions<RegistrationOptions> options) =>
         TypedResults.Ok(new RegistrationInfoResponse(options.Value.CodeRequired));
+
+    // Answers the same whether or not the account exists.
+    public static async Task<IResult> ForgotPasswordAsync(
+        ForgotPasswordRequest request, IPasswordResetService passwordResetService)
+    {
+        if (!passwordResetService.IsAvailable)
+        {
+            return TypedResults.Json(
+                new ErrorResponse(ResetUnavailableError),
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        await passwordResetService.RequestAsync(request.Email);
+        return TypedResults.Accepted((string?)null);
+    }
+
+    public static async Task<IResult> ResetPasswordAsync(
+        ResetPasswordRequest request, IPasswordResetService passwordResetService)
+    {
+        var error = await passwordResetService.ResetAsync(request.Token, request.NewPassword);
+
+        return error is null
+            ? TypedResults.NoContent()
+            : TypedResults.BadRequest(new ErrorResponse(error));
+    }
 
     public static async Task<IResult> RegisterAsync(RegisterRequest request, IRegisterService registerService)
     {
