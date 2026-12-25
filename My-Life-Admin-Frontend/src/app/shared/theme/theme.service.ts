@@ -20,6 +20,6 @@ export class ThemeService {
     document.documentElement.classList.toggle('dark', enabled);
     document
       .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute('content', enabled ? '#171216' : '#8c4a5e');
+      ?.setAttribute('content', enabled ? '#21191e' : '#ffffff');
   }
 }

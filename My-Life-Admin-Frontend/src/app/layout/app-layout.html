@@ -1,5 +1,7 @@
 <div class="flex min-h-screen flex-col bg-surface-muted text-text">
-  <header class="sticky top-0 z-40 border-b border-border-soft bg-surface/80 backdrop-blur">
+  <header
+    class="sticky top-0 z-40 border-b border-border-soft bg-surface/80 px-safe pt-[env(safe-area-inset-top)] backdrop-blur"
+  >
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <a
         routerLink="/"
@@ -145,7 +147,10 @@
     </div>
   </header>
 
-  <main id="main-content" class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-10">
+  <main
+    id="main-content"
+    class="mx-auto w-full max-w-6xl flex-1 py-6 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:py-10"
+  >
     @if (themeError(); as error) {
       <p
         class="mb-4 rounded-control bg-surface-error px-4 py-3 text-label text-error"
@@ -157,7 +162,7 @@
     <router-outlet />
   </main>
 
-  <footer class="mt-8 bg-plum text-mauve">
+  <footer class="mt-8 bg-plum px-safe pb-[env(safe-area-inset-bottom)] text-mauve">
     <div
       class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-label"
     >
