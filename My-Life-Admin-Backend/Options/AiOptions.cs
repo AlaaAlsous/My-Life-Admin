@@ -23,6 +23,10 @@ public sealed class AiOptions
         "\"category\" (a string or null), \"expiryDate\" (a string in yyyy-MM-dd format or null), " +
         "and \"description\" (a short summary of the key information in the document).";
 
+    // Groq calls it "browser_search". Empty turns web search off.
+    public string? WebSearchTool { get; set; } = "web_search";
+    public string? ReasoningEffort { get; set; }
+
     public int MaxHistoryMessages { get; set; } = 20;
     public int MaxOutputTokens { get; set; } = 800;
 
