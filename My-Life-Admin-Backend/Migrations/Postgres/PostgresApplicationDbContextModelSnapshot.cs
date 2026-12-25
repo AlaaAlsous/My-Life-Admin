@@ -166,6 +166,12 @@ namespace MyLife_Admin.Migrations.Postgres
                     b.Property<int?>("EventId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("ReminderDate")
                         .HasColumnType("timestamp without time zone");
 

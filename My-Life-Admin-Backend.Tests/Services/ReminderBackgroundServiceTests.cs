@@ -208,6 +208,44 @@ public class ReminderBackgroundServiceTests
             Times.Never);
     }
 
+    [Fact]
+    public async Task ProcessRemindersAsync_SavingAsSentFails_DoesNotSendTwice()
+    {
+        const int userId = 1;
+
+        var reminderServiceMock = new Mock<IReminderService>();
+
+        reminderServiceMock
+            .Setup(s => s.GetAllPendingAsync())
+            .ReturnsAsync(new List<Reminder> { CreateReminder(userId) });
+
+        reminderServiceMock
+            .SetupSequence(s => s.MarkAsSentAsync(10, userId))
+            .ThrowsAsync(new InvalidOperationException("Database down"))
+            .ReturnsAsync(new Reminder());
+
+        var emailServiceMock = new Mock<IEmailService>();
+
+        await RunAsync(reminderServiceMock, emailServiceMock, times: 2);
+
+        emailServiceMock.Verify(
+            e => e.SendReminderAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>()),
+            Times.Once);
+
+        reminderServiceMock.Verify(
+            s => s.MarkAsSentAsync(10, userId),
+            Times.Exactly(2));
+
+        reminderServiceMock.Verify(
+            s => s.MarkAsFailedAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>()),
+            Times.Never);
+    }
+
     private static Reminder CreateReminder(int userId) => new()
     {
         Id = 10,
@@ -225,7 +263,8 @@ public class ReminderBackgroundServiceTests
 
     private static async Task RunAsync(
         Mock<IReminderService> reminderServiceMock,
-        Mock<IEmailService> emailServiceMock)
+        Mock<IEmailService> emailServiceMock,
+        int times = 1)
     {
         var services = new ServiceCollection();
 
@@ -238,6 +277,9 @@ public class ReminderBackgroundServiceTests
             provider.GetRequiredService<IServiceScopeFactory>(),
             new Mock<ILogger<ReminderBackgroundService>>().Object);
 
-        await backgroundService.ProcessRemindersAsync();
+        for (var i = 0; i < times; i++)
+        {
+            await backgroundService.ProcessRemindersAsync();
+        }
     }
 }

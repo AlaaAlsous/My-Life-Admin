@@ -13,6 +13,7 @@ export interface ReminderDto {
   reminderDate: string;
   sentAt: string | null;
   status: ReminderStatus;
+  nextAttemptAt: string | null;
 }
 
 export interface CreateReminderDto {

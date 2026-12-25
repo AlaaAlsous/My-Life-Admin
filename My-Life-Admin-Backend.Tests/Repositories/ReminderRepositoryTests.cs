@@ -151,6 +151,24 @@ public class ReminderRepositoryTests
         Assert.False(reminder.User.Settings.EmailNotifications);
     }
 
+    [Fact]
+    public async Task GetAllPendingAsync_WaitsUntilNextAttempt()
+    {
+        using var testDb = CreateDb();
+        var db = testDb.Db;
+        var now = DateTime.UtcNow;
+
+        db.Reminders.AddRange(
+            new Reminder { Id = 1, UserId = UserId, ReminderDate = now.AddHours(-1), NextAttemptAt = now.AddMinutes(5) },
+            new Reminder { Id = 2, UserId = UserId, ReminderDate = now.AddHours(-1), NextAttemptAt = now.AddMinutes(-1) });
+
+        await db.SaveChangesAsync();
+
+        var reminder = Assert.Single(await new ReminderRepository(db).GetAllPendingAsync());
+
+        Assert.Equal(2, reminder.Id);
+    }
+
     private static TestDb CreateDb()
     {
         var connection = new SqliteConnection("DataSource=:memory:");

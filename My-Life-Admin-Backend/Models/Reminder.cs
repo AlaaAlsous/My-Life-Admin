@@ -9,6 +9,8 @@ public class Reminder
     public DateTime ReminderDate { get; set; }
     public DateTime? SentAt { get; set; }
     public ReminderStatus Status { get; set; } = ReminderStatus.Pending;
+    public int FailedAttempts { get; set; }
+    public DateTime? NextAttemptAt { get; set; }
 
     public User User { get; set; } = null!;
     public Event? Event { get; set; }

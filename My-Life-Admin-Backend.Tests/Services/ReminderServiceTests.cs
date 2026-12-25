@@ -161,6 +161,66 @@ public class ReminderServiceTests
     }
 
     [Fact]
+    public async Task MarkAsFailedAsync_RetriesWithLongerWaitsThenFails()
+    {
+        var repository = new FakeReminderRepository();
+        repository.Reminders.Add(new Reminder { Id = 1, UserId = UserId });
+        var service = CreateService(repository);
+
+        foreach (var delay in ReminderService.RetryDelays)
+        {
+            var before = DateTime.UtcNow;
+            var retried = await service.MarkAsFailedAsync(1, UserId);
+
+            Assert.Equal(ReminderStatus.Pending, retried!.Status);
+            Assert.InRange(retried.NextAttemptAt!.Value, before + delay, DateTime.UtcNow + delay);
+        }
+
+        var failed = await service.MarkAsFailedAsync(1, UserId);
+
+        Assert.Equal(ReminderStatus.Failed, failed!.Status);
+        Assert.Null(failed.NextAttemptAt);
+    }
+
+    [Fact]
+    public async Task MarkAsSentAsync_AfterFailedAttempt_ClearsNextAttempt()
+    {
+        var repository = new FakeReminderRepository();
+        repository.Reminders.Add(new Reminder { Id = 1, UserId = UserId });
+        var service = CreateService(repository);
+
+        await service.MarkAsFailedAsync(1, UserId);
+        var sent = await service.MarkAsSentAsync(1, UserId);
+
+        Assert.Equal(ReminderStatus.Sent, sent!.Status);
+        Assert.Null(sent.NextAttemptAt);
+    }
+
+    [Theory]
+    [InlineData(1, ReminderStatus.Pending, 0)]
+    [InlineData(0, ReminderStatus.Failed, 6)]
+    public async Task UpdateAsync_FailedReminder_IsSentAgainOnlyWithNewDate(
+        int daysLater, ReminderStatus expectedStatus, int expectedAttempts)
+    {
+        var date = new DateTime(2026, 10, 1);
+        var repository = new FakeReminderRepository();
+        repository.Reminders.Add(new Reminder
+        {
+            Id = 1,
+            UserId = UserId,
+            ReminderDate = date,
+            Status = ReminderStatus.Failed,
+            FailedAttempts = 6
+        });
+
+        var result = await CreateService(repository).UpdateAsync(
+            1, UserId, new Reminder { ReminderDate = date.AddDays(daysLater) });
+
+        Assert.Equal(expectedStatus, result!.Status);
+        Assert.Equal(expectedAttempts, result.FailedAttempts);
+    }
+
+    [Fact]
     public async Task AddAsync_AddsAndReturnsReminder()
     {
         var repository = new FakeReminderRepository();

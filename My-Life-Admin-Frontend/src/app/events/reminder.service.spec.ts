@@ -17,6 +17,7 @@ describe('ReminderService', () => {
     reminderDate: '2026-11-10T09:00:00Z',
     sentAt: null,
     status: ReminderStatus.Pending,
+    nextAttemptAt: null,
   };
 
   beforeEach(() => {
