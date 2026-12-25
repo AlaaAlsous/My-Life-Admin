@@ -3,8 +3,14 @@ using My_Life_Admin.Repositories;
 
 namespace My_Life_Admin.Services;
 
-public class ReminderService(IReminderRepository repository) : IReminderService
+public class ReminderService(
+    IReminderRepository repository,
+    IEventRepository eventRepository,
+    IDocumentRepository documentRepository) : IReminderService
 {
+    public const string EventNotFoundError = "The event was not found.";
+    public const string DocumentNotFoundError = "The document was not found.";
+
     public Task<IEnumerable<Reminder>> GetPendingAsync(int userId)
     {
         return repository.GetPendingAsync(userId);
@@ -76,6 +82,8 @@ public class ReminderService(IReminderRepository repository) : IReminderService
 
     public async Task<Reminder> AddAsync(Reminder reminder)
     {
+        await ValidateLinksAsync(reminder, reminder.UserId);
+
         reminder.Status = ReminderStatus.Pending;
         reminder.SentAt = null;
 
@@ -96,6 +104,8 @@ public class ReminderService(IReminderRepository repository) : IReminderService
         {
             return null;
         }
+
+        await ValidateLinksAsync(changes, userId);
 
         existing.EventId = changes.EventId;
         existing.DocumentId = changes.DocumentId;
@@ -125,5 +135,20 @@ public class ReminderService(IReminderRepository repository) : IReminderService
     public Task<IEnumerable<Reminder>> GetAllPendingAsync()
     {
         return repository.GetAllPendingAsync();
+    }
+
+    private async Task ValidateLinksAsync(Reminder reminder, int userId)
+    {
+        if (reminder.EventId is { } eventId &&
+            await eventRepository.GetByIdAndUserIdAsync(eventId, userId) is null)
+        {
+            throw new ArgumentException(EventNotFoundError);
+        }
+
+        if (reminder.DocumentId is { } documentId &&
+            await documentRepository.GetByIdForUserAsync(documentId, userId) is null)
+        {
+            throw new ArgumentException(DocumentNotFoundError);
+        }
     }
 }

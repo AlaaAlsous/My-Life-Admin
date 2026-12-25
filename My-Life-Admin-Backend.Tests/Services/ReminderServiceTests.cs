@@ -1,3 +1,4 @@
+using Moq;
 using My_Life_Admin.Models;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
@@ -7,6 +8,51 @@ namespace MyLife_Admin.Tests.Services;
 public class ReminderServiceTests
 {
     private const int UserId = 1;
+    private const int OwnEventId = 3;
+    private const int OwnDocumentId = 4;
+    private const int OtherUsersId = 99;
+
+    private static ReminderService CreateService(IReminderRepository repository)
+    {
+        var events = new Mock<IEventRepository>();
+        events.Setup(r => r.GetByIdAndUserIdAsync(OwnEventId, UserId)).ReturnsAsync(new Event());
+
+        var documents = new Mock<IDocumentRepository>();
+        documents.Setup(r => r.GetByIdForUserAsync(OwnDocumentId, UserId)).ReturnsAsync(new Document());
+
+        return new ReminderService(repository, events.Object, documents.Object);
+    }
+
+    [Theory]
+    [InlineData(OtherUsersId, null, ReminderService.EventNotFoundError)]
+    [InlineData(null, OtherUsersId, ReminderService.DocumentNotFoundError)]
+    [InlineData(OwnEventId, OtherUsersId, ReminderService.DocumentNotFoundError)]
+    public async Task AddAsync_LinkToAnotherUsersData_ThrowsWithoutSaving(int? eventId, int? documentId, string message)
+    {
+        var repository = new FakeReminderRepository();
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => CreateService(repository).AddAsync(
+            new Reminder { UserId = UserId, EventId = eventId, DocumentId = documentId }));
+
+        Assert.Equal(message, error.Message);
+        Assert.Empty(repository.Reminders);
+    }
+
+    [Theory]
+    [InlineData(OtherUsersId, null)]
+    [InlineData(null, OtherUsersId)]
+    public async Task UpdateAsync_LinkToAnotherUsersData_ThrowsWithoutChanging(int? eventId, int? documentId)
+    {
+        var repository = new FakeReminderRepository();
+        repository.Reminders.Add(new Reminder { Id = 1, UserId = UserId, EventId = OwnEventId });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => CreateService(repository).UpdateAsync(
+            1, UserId, new Reminder { EventId = eventId, DocumentId = documentId }));
+
+        var stored = Assert.Single(repository.Reminders);
+        Assert.Equal(OwnEventId, stored.EventId);
+        Assert.Null(stored.DocumentId);
+    }
 
     [Fact]
     public async Task GetPendingAsync_ReturnsOnlyPendingRemindersForUser()
@@ -34,7 +80,7 @@ public class ReminderServiceTests
             Status = ReminderStatus.Pending
         });
 
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = (await service.GetPendingAsync(UserId)).ToList();
 
@@ -55,7 +101,7 @@ public class ReminderServiceTests
             Status = ReminderStatus.Pending
         });
 
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = await service.MarkAsSentAsync(1, UserId);
 
@@ -70,7 +116,7 @@ public class ReminderServiceTests
     [Fact]
     public async Task MarkAsSentAsync_UnknownId_ReturnsNull()
     {
-        var service = new ReminderService(
+        var service = CreateService(
             new FakeReminderRepository());
 
         var result = await service.MarkAsSentAsync(999, UserId);
@@ -91,7 +137,7 @@ public class ReminderServiceTests
             Status = ReminderStatus.Pending
         });
 
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = await service.MarkAsSkippedAsync(1, UserId);
 
@@ -106,7 +152,7 @@ public class ReminderServiceTests
     [Fact]
     public async Task MarkAsSkippedAsync_UnknownId_ReturnsNull()
     {
-        var service = new ReminderService(
+        var service = CreateService(
             new FakeReminderRepository());
 
         var result = await service.MarkAsSkippedAsync(999, UserId);
@@ -118,7 +164,7 @@ public class ReminderServiceTests
     public async Task AddAsync_AddsAndReturnsReminder()
     {
         var repository = new FakeReminderRepository();
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = await service.AddAsync(new Reminder
         {
@@ -146,7 +192,7 @@ public class ReminderServiceTests
             Status = ReminderStatus.Pending
         });
 
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = await service.UpdateAsync(
             1,
@@ -172,7 +218,7 @@ public class ReminderServiceTests
     [Fact]
     public async Task UpdateAsync_UnknownReminder_ReturnsNull()
     {
-        var service = new ReminderService(
+        var service = CreateService(
             new FakeReminderRepository());
 
         var result = await service.UpdateAsync(
@@ -197,7 +243,7 @@ public class ReminderServiceTests
             UserId = UserId
         });
 
-        var service = new ReminderService(repository);
+        var service = CreateService(repository);
 
         var result = await service.DeleteAsync(1, UserId);
 
@@ -208,7 +254,7 @@ public class ReminderServiceTests
     [Fact]
     public async Task DeleteAsync_UnknownReminder_ReturnsFalse()
     {
-        var service = new ReminderService(
+        var service = CreateService(
             new FakeReminderRepository());
 
         var result = await service.DeleteAsync(999, UserId);
