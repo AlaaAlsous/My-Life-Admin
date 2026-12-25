@@ -8,6 +8,8 @@ namespace MyLife_Admin.Tests.Services;
 public class EventServiceTests
 {
     private const int UserId = 5;
+    private const int OwnDocumentId = 9;
+    private const int OtherUsersDocumentId = 99;
 
     private readonly FakeEventRepository _repository = new();
     private readonly Mock<IReminderRepository> _reminderRepositoryMock = new();
@@ -19,7 +21,34 @@ public class EventServiceTests
             .Setup(r => r.GetByEventIdAsync(It.IsAny<int>()))
             .ReturnsAsync(new List<Reminder>());
 
-        _service = new EventService(_repository, _reminderRepositoryMock.Object);
+        var documents = new Mock<IDocumentRepository>();
+        documents.Setup(r => r.GetByIdForUserAsync(OwnDocumentId, UserId)).ReturnsAsync(new Document());
+
+        _service = new EventService(_repository, _reminderRepositoryMock.Object, documents.Object);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AnotherUsersDocument_ThrowsWithoutSaving()
+    {
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(
+            new Event { UserId = UserId, Title = "Mine", DocumentId = OtherUsersDocumentId }));
+
+        Assert.Equal(EventService.DocumentNotFoundError, error.Message);
+        Assert.Empty(_repository.Events);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_AnotherUsersDocument_ThrowsWithoutChanging()
+    {
+        _repository.Events.Add(new Event { Id = 1, UserId = UserId, Title = "Mine" });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateAsync(
+            1, UserId, new Event { Title = "Changed", DocumentId = OtherUsersDocumentId }));
+
+        var stored = Assert.Single(_repository.Events);
+        Assert.Equal("Mine", stored.Title);
+        Assert.Null(stored.DocumentId);
+        Assert.Equal(0, _repository.SaveCount);
     }
 
     [Fact]

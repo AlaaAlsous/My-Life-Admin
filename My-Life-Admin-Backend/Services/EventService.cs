@@ -3,8 +3,14 @@ using My_Life_Admin.Repositories;
 
 namespace My_Life_Admin.Services;
 
-public class EventService(IEventRepository repository, IReminderRepository reminderRepository) : IEventService
+public class EventService(
+    IEventRepository repository,
+    IReminderRepository reminderRepository,
+    IDocumentRepository documentRepository) : IEventService
 {
+    public const string TitleRequiredError = "Title is required.";
+    public const string DocumentNotFoundError = "The document was not found.";
+
     public Task<Event?> GetByIdAsync(int id, int userId)
     {
         return repository.GetByIdAndUserIdAsync(id, userId);
@@ -47,6 +53,7 @@ public class EventService(IEventRepository repository, IReminderRepository remin
     public async Task<Event> CreateAsync(Event newEvent)
     {
         ValidateTitle(newEvent);
+        await ValidateDocumentAsync(newEvent.DocumentId, newEvent.UserId);
 
         await repository.AddAsync(newEvent);
         await repository.SaveChangesAsync();
@@ -69,6 +76,8 @@ public class EventService(IEventRepository repository, IReminderRepository remin
         {
             return null;
         }
+
+        await ValidateDocumentAsync(changes.DocumentId, userId);
 
         existing.Title = changes.Title;
         existing.Description = changes.Description;
@@ -111,9 +120,15 @@ public class EventService(IEventRepository repository, IReminderRepository remin
     {
         if (string.IsNullOrWhiteSpace(e.Title))
         {
-            throw new ArgumentException(
-                "Title is required.",
-                nameof(e));
+            throw new ArgumentException(TitleRequiredError);
+        }
+    }
+
+    private async Task ValidateDocumentAsync(int? documentId, int userId)
+    {
+        if (documentId is { } id && await documentRepository.GetByIdForUserAsync(id, userId) is null)
+        {
+            throw new ArgumentException(DocumentNotFoundError);
         }
     }
 }

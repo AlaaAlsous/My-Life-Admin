@@ -93,11 +93,18 @@ public static class EventEndpoints
             EventDate = dto.EventDate
         };
 
-        var createdEvent = await eventService.CreateAsync(newEvent);
+        try
+        {
+            var createdEvent = await eventService.CreateAsync(newEvent);
 
-        return TypedResults.Created(
-            $"/api/events/{createdEvent.Id}",
-            ToDto(createdEvent));
+            return TypedResults.Created(
+                $"/api/events/{createdEvent.Id}",
+                ToDto(createdEvent));
+        }
+        catch (ArgumentException ex)
+        {
+            return TypedResults.BadRequest(new ErrorResponse(ex.Message));
+        }
     }
 
     public static async Task<IResult> UpdateAsync(
@@ -120,14 +127,21 @@ public static class EventEndpoints
             EventDate = dto.EventDate
         };
 
-        var updatedEvent = await eventService.UpdateAsync(
-            id,
-            userId,
-            changes);
+        try
+        {
+            var updatedEvent = await eventService.UpdateAsync(
+                id,
+                userId,
+                changes);
 
-        return updatedEvent is null
-            ? TypedResults.NotFound()
-            : TypedResults.Ok(ToDto(updatedEvent));
+            return updatedEvent is null
+                ? TypedResults.NotFound()
+                : TypedResults.Ok(ToDto(updatedEvent));
+        }
+        catch (ArgumentException ex)
+        {
+            return TypedResults.BadRequest(new ErrorResponse(ex.Message));
+        }
     }
 
     public static async Task<IResult> DeleteAsync(
