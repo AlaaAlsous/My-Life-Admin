@@ -239,6 +239,18 @@ npm start
 
 Öppna `http://localhost:4200`.
 
+### E2E-tester
+
+Testerna bygger och startar appen själva på port 5199, med en egen databas som tas bort efteråt. De kräver Node 22.18 eller senare.
+
+```
+npm ci --prefix My-Life-Admin-Frontend
+cd E2E
+npm ci
+npx playwright install chromium
+npm test
+```
+
 ## Konfiguration
 
 - Lokal databas (development): SQLite `Data/mylife.db`
