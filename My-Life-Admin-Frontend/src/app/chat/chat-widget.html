@@ -1,13 +1,13 @@
 <div
-  class="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 md:bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col items-end"
+  class="fixed right-[max(0.75rem,env(safe-area-inset-right))] md:right-[max(1.25rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 md:bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col items-end"
 >
   @if (open()) {
     <div
-      class="mb-3 flex h-112 max-h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-card bg-white shadow-lift ring-1 ring-border-soft"
+      class="flex h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100vw-1.5rem)] flex-col md:mb-3 md:max-h-176 md:w-md overflow-hidden rounded-card bg-white shadow-lift ring-1 ring-border-soft"
     >
       <header class="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-white">
         <div>
-          <h2 class="text-label font-semibold">AI assistant</h2>
+          <h2 class="font-sans text-base font-semibold">AI assistant</h2>
           @if (documentId() !== null) {
             <p class="text-xs text-white/80">Asking about this document</p>
           }
@@ -22,7 +22,10 @@
         </button>
       </header>
 
-      <div class="flex-1 space-y-3 overflow-y-auto p-4">
+      <div
+        #messageList
+        class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
+      >
         @if (error(); as error) {
           <p class="rounded-control bg-surface-error px-3 py-2 text-label text-error">
             {{ error }}
@@ -41,7 +44,7 @@
         }
         @for (message of messages(); track message.id) {
           <div
-            class="max-w-[85%] rounded-control px-4 py-2 text-label"
+            class="max-w-[88%] shrink-0 rounded-control px-4 py-2.5 text-[0.9375rem] leading-normal wrap-anywhere"
             [class.self-start]="message.role === 'assistant'"
             [class.bg-surface-muted]="message.role === 'assistant'"
             [class.text-text]="message.role === 'assistant'"
@@ -50,9 +53,9 @@
             [class.text-white]="message.role === 'user'"
           >
             @if (message.role === 'assistant') {
-              <div class="space-y-2" [innerHTML]="renderMarkdown(message.content)"></div>
+              <div class="chat-text" [innerHTML]="renderMarkdown(message.content)"></div>
             } @else {
-              {{ message.content }}
+              <p class="whitespace-pre-wrap" [textContent]="message.content"></p>
             }
           </div>
         }
