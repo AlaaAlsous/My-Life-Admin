@@ -7,6 +7,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { AuthDialogs } from '../auth/auth-dialogs';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { ChatWidget } from '../chat/chat-widget';
 import { LoginModal } from '../login/login-modal';
@@ -55,11 +56,8 @@ export class AppLayout {
   readonly themeError = input<string | null>(null);
 
   protected readonly isLoggedIn = this.tokenService.isLoggedIn;
-  protected readonly showLogin = signal(false);
-  protected readonly showRegister = signal(false);
-  protected readonly showForgotPassword = signal(false);
-  protected readonly resetToken = signal<string | null>(null);
-  protected readonly loginNotice = signal<string | null>(null);
+  protected readonly dialogs = inject(AuthDialogs);
+  protected readonly resetToken = signal('');
 
   protected readonly userName = computed(() => {
     if (!this.isLoggedIn()) {
@@ -94,37 +92,13 @@ export class AppLayout {
       });
   }
 
-  protected closeLogin(): void {
-    this.showLogin.set(false);
-    this.loginNotice.set(null);
-  }
-
-  protected switchToForgotPassword(): void {
-    this.resetToken.set(null);
-    this.closeLogin();
-    this.showForgotPassword.set(true);
-  }
-
   protected onPasswordChanged(): void {
-    this.resetToken.set(null);
     this.tokenService.clearToken();
-    this.loginNotice.set('Your password has been changed. Log in with the new one.');
-    this.showLogin.set(true);
-  }
-
-  protected switchToRegister(): void {
-    this.closeLogin();
-    this.showRegister.set(true);
-  }
-
-  protected switchToLogin(): void {
-    this.showRegister.set(false);
-    this.showForgotPassword.set(false);
-    this.showLogin.set(true);
+    this.dialogs.open('login', 'Your password has been changed. Log in with the new one.');
   }
 
   protected onLoggedIn(): void {
-    this.router.navigateByUrl('/dashboard');
+    void this.router.navigateByUrl(this.dialogs.finishLogin());
   }
 
   protected logout(): void {
@@ -134,10 +108,8 @@ export class AppLayout {
 
   // Removes the token from the address bar and the history.
   private openPasswordReset(token: string): void {
-    this.showLogin.set(false);
-    this.showRegister.set(false);
-    this.showForgotPassword.set(false);
     this.resetToken.set(token);
+    this.dialogs.open('reset');
     void this.router.navigateByUrl('/', { replaceUrl: true });
   }
 

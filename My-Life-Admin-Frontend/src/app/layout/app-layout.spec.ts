@@ -82,7 +82,7 @@ describe('AppLayout', () => {
     const { el } = await setup();
     const footer = el.querySelector('footer')!;
 
-    expect(footer.textContent).toContain('My-Life-Admin');
+    expect(footer.textContent).toContain('My Life Admin');
     expect(footer.textContent).toContain(`${new Date().getFullYear()}`);
   });
 
@@ -105,6 +105,26 @@ describe('AppLayout', () => {
     expect(TestBed.inject(AuthTokenService).getToken()).toBeNull();
     expect(el.querySelector('header nav')).toBeNull();
     localStorage.clear();
+  });
+
+  it('switches between the dialogs', async () => {
+    const { fixture, el } = await setup();
+    const click = (label: string) => {
+      Array.from(el.querySelectorAll('button'))
+        .find((button) => button.textContent?.trim() === label)!
+        .click();
+      fixture.detectChanges();
+    };
+
+    click('Log in');
+    click('Forgot password?');
+    expect(el.querySelector('app-login-modal')).toBeNull();
+    expect(el.querySelector('app-forgot-password-modal')).not.toBeNull();
+
+    click('Back to log in');
+    click('Create one');
+    expect(el.querySelectorAll('[role="dialog"]').length).toBe(1);
+    expect(el.querySelector('app-register-modal')).not.toBeNull();
   });
 
   it('hides guarded links when logged out', async () => {

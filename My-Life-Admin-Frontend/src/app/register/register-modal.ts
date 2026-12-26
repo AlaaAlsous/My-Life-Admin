@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Dialog } from '../shared/dialog/dialog';
+import { ShowPassword } from '../auth/show-password';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RegisterService } from './register.service';
 
 @Component({
   selector: 'app-register-modal',
-  imports: [ReactiveFormsModule],
+  imports: [Dialog, ReactiveFormsModule, ShowPassword],
   templateUrl: './register-modal.html',
 })
 export class RegisterModal {

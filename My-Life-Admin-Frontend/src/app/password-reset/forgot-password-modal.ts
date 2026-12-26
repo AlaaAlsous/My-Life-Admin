@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
+import { Dialog } from '../shared/dialog/dialog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PasswordResetService } from './password-reset.service';
 
 @Component({
   selector: 'app-forgot-password-modal',
-  imports: [ReactiveFormsModule],
+  imports: [Dialog, ReactiveFormsModule],
   templateUrl: './forgot-password-modal.html',
 })
 export class ForgotPasswordModal {
