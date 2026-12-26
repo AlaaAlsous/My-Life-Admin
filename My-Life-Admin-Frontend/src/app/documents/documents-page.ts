@@ -4,13 +4,31 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { DocumentDto } from '../models/document.dto';
 import { ConfirmationService } from '../shared/confirmation/confirmation.service';
+import { daysUntil } from '../shared/dates/dates';
 import { DueBadge } from '../shared/dates/due-badge';
 import { PageHeader } from '../shared/page-header/page-header';
 import { EmptyState } from '../shared/states/empty-state';
+import { FileTile } from '../shared/tiles/file-tile';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { AddDocumentDialog, SavedDocument } from './add-document-dialog';
 import { DocumentService } from './document.service';
+
+type SortBy = 'added' | 'expiry' | 'title';
+
+// What expires next comes first, then what has expired, then documents without a date.
+function expiryRank({ expiryDate }: DocumentDto): number {
+  if (!expiryDate) return Number.MAX_SAFE_INTEGER;
+
+  const time = new Date(expiryDate).getTime();
+  return daysUntil(expiryDate) >= 0 ? time : Number.MAX_SAFE_INTEGER / 2 - time;
+}
+
+const sortOrders: Record<SortBy, (a: DocumentDto, b: DocumentDto) => number> = {
+  added: (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+  expiry: (a, b) => expiryRank(a) - expiryRank(b),
+  title: (a, b) => a.title.localeCompare(b.title),
+};
 
 @Component({
   selector: 'app-documents-page',
@@ -20,6 +38,7 @@ import { DocumentService } from './document.service';
     DueBadge,
     EmptyState,
     ErrorState,
+    FileTile,
     LoadingState,
     PageHeader,
     RouterLink,
@@ -41,16 +60,19 @@ export class DocumentsPage {
 
   protected readonly searchQuery = signal('');
   protected readonly selectedCategory = signal('');
+  protected readonly sortBy = signal<SortBy>('added');
 
   protected readonly filteredDocuments = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const category = this.selectedCategory();
 
-    return this.documents().filter(
-      (document) =>
-        document.title.toLowerCase().includes(query) &&
-        (!category || document.category === category),
-    );
+    return this.documents()
+      .filter(
+        (document) =>
+          document.title.toLowerCase().includes(query) &&
+          (!category || document.category === category),
+      )
+      .sort(sortOrders[this.sortBy()]);
   });
 
   protected readonly categories = computed(() =>

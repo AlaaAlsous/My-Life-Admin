@@ -52,15 +52,19 @@
             </div>
           } @else if (previewUrl()) {
             <div
-              class="mt-3 flex max-h-112 items-center justify-center overflow-hidden rounded-control border border-border-soft bg-surface-muted"
+              class="mt-3 flex max-h-[70vh] items-center justify-center overflow-hidden rounded-control border border-border-soft bg-surface-muted"
             >
               @if (isPdf()) {
-                <iframe [src]="previewSrc()" title="Document preview" class="h-112 w-full"></iframe>
+                <iframe
+                  [src]="previewSrc()"
+                  title="Document preview"
+                  class="h-[70vh] w-full"
+                ></iframe>
               } @else {
                 <img
                   [src]="previewSrc()"
                   alt="Document preview"
-                  class="max-h-112 w-full object-contain"
+                  class="max-h-[70vh] w-full object-contain"
                 />
               }
             </div>
@@ -88,7 +92,7 @@
                 </div>
               }
 
-              <div class="mt-3 space-y-4">
+              <form class="mt-3 space-y-4" (submit)="$event.preventDefault(); save()">
                 <div>
                   <label for="viewer-title" class="block text-label font-medium text-plum"
                     >Title</label
@@ -145,20 +149,20 @@
                 </div>
 
                 <div class="flex gap-3">
-                  <button
-                    type="button"
-                    class="btn btn-primary"
-                    [disabled]="saving()"
-                    (click)="save()"
-                  >
+                  <button type="submit" class="btn btn-primary" [disabled]="saving()">
                     {{ saving() ? 'Saving…' : 'Save' }}
                   </button>
                   <button type="button" class="btn btn-secondary" (click)="cancelEditing()">
                     Cancel
                   </button>
                 </div>
-              </div>
+              </form>
             } @else {
+              @if (saved()) {
+                <p class="mt-2 text-label font-medium text-success" role="status">
+                  Your changes were saved.
+                </p>
+              }
               <dl class="mt-3 space-y-3 text-label">
                 <div>
                   <dt class="font-semibold text-plum">Category</dt>

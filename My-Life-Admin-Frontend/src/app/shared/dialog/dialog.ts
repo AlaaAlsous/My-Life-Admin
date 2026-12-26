@@ -25,7 +25,8 @@ const FOCUSABLE =
     >
       <div
         #panel
-        class="max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded-card bg-white p-5 shadow-card ring-1 ring-border-soft outline-none sm:p-7"
+        [class]="size() === 'small' ? 'max-w-sm' : 'max-w-lg'"
+        class="max-h-full w-full overflow-y-auto overscroll-contain rounded-card bg-white p-5 shadow-card ring-1 ring-border-soft outline-none sm:p-7"
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-heading"
@@ -50,6 +51,7 @@ const FOCUSABLE =
 })
 export class Dialog {
   readonly heading = input.required<string>();
+  readonly size = input<'small' | 'normal'>('normal');
   readonly closeOnBackdrop = input(true);
 
   readonly closed = output<void>();
@@ -59,7 +61,10 @@ export class Dialog {
   constructor() {
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
-    afterNextRender(() => this.panel().nativeElement.focus());
+    afterNextRender(() => {
+      const panel = this.panel().nativeElement;
+      (panel.querySelector<HTMLElement>('[data-autofocus]') ?? panel).focus();
+    });
     inject(DestroyRef).onDestroy(() => previouslyFocused?.focus());
   }
 

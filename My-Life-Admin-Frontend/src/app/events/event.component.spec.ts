@@ -244,7 +244,7 @@ describe('EventComponent', () => {
 
     const titles = (selector: string) =>
       Array.from(el.querySelectorAll(selector)).map((b) =>
-        b.querySelector('span span')?.textContent?.trim(),
+        b.querySelector('.min-w-0 > span')?.textContent?.trim(),
       );
     expect(titles('section > ul button')).toEqual(['Insurance', 'Passport']);
     expect(titles('details button')).toEqual(['Gym']);

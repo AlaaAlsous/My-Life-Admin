@@ -37,7 +37,8 @@
                   [queryParams]="{ event: event.id }"
                   class="group flex items-center justify-between gap-4 py-3"
                 >
-                  <span class="min-w-0">
+                  <app-date-tile [date]="event.eventDate" class="shrink-0" />
+                  <span class="min-w-0 flex-1">
                     <span
                       class="block font-medium wrap-anywhere text-plum group-hover:text-primary"
                       >{{ stripExpires(event.title) }}</span

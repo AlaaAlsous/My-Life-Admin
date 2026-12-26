@@ -38,7 +38,7 @@ describe('LoginModal', () => {
     const dialog = el.querySelector('[role="dialog"]')!;
 
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(el.querySelector('#login-title')?.textContent).toContain('Log in');
+    expect(el.querySelector('#dialog-heading')?.textContent).toContain('Log in');
     expect(el.querySelector('label[for="login-email"]')?.textContent).toContain('Email');
     expect(el.querySelector('label[for="login-password"]')?.textContent).toContain('Password');
     expect(el.querySelector('button[aria-label="Close"]')).toBeTruthy();
@@ -101,6 +101,20 @@ describe('LoginModal', () => {
     http.expectOne(loginUrl).flush({}, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     expect(el.textContent).toContain('Something went wrong while logging in. Please try again.');
+  });
+
+  it('shows and hides the password', async () => {
+    const { fixture, el } = await setup();
+    const field = el.querySelector<HTMLInputElement>('#login-password')!;
+    const toggle = el.querySelector<HTMLButtonElement>('app-show-password button')!;
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(field.type).toBe('text');
+    expect(toggle.textContent).toContain('Hide password');
+
+    toggle.click();
+    expect(field.type).toBe('password');
   });
 
   it('emits closed when the close button is clicked', async () => {

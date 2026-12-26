@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { DueBadge } from '../shared/dates/due-badge';
 import { PageHeader } from '../shared/page-header/page-header';
+import { DateTile } from '../shared/tiles/date-tile';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { DashboardService, DashboardSummary } from './dashboard.service';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [DatePipe, DueBadge, ErrorState, LoadingState, PageHeader, RouterLink],
+  imports: [DatePipe, DateTile, DueBadge, ErrorState, LoadingState, PageHeader, RouterLink],
   templateUrl: './dashboard-page.html',
 })
 export class DashboardPage {

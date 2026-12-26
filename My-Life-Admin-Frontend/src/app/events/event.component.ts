@@ -9,6 +9,7 @@ import { daysUntil } from '../shared/dates/dates';
 import { DueBadge } from '../shared/dates/due-badge';
 import { Dialog } from '../shared/dialog/dialog';
 import { PageHeader } from '../shared/page-header/page-header';
+import { DateTile } from '../shared/tiles/date-tile';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { buildMonthGrid, CalendarDay } from './calendar.utils';
@@ -29,6 +30,7 @@ import { ReminderService } from './reminder.service';
     LoadingState,
     EventCalendar,
     Dialog,
+    DateTile,
     DueBadge,
     NgTemplateOutlet,
     PageHeader,

@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, output, signal } from '@angular/core';
+import { Dialog } from '../shared/dialog/dialog';
+import { ShowPassword } from '../auth/show-password';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LoginService } from './login.service';
 
 @Component({
   selector: 'app-login-modal',
-  imports: [ReactiveFormsModule],
+  imports: [Dialog, ReactiveFormsModule, ShowPassword],
   templateUrl: './login-modal.html',
 })
 export class LoginModal {

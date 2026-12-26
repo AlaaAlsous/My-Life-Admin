@@ -1,7 +1,16 @@
 <app-page-header heading="Settings" subheading="Choose how the app looks and when it emails you." />
 
 <section aria-labelledby="preferences-heading" class="card mt-6 max-w-2xl p-5 sm:p-6">
-  <h2 id="preferences-heading" class="text-title text-plum">Preferences</h2>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+    <h2 id="preferences-heading" class="text-title text-plum">Preferences</h2>
+    <p class="text-label text-success" role="status">
+      @if (saving()) {
+        Saving…
+      } @else if (saved()) {
+        Your settings have been saved.
+      }
+    </p>
+  </div>
 
   @if (loading()) {
     <div class="mt-4">
@@ -22,7 +31,7 @@
       </div>
     }
 
-    <ul class="mt-4 divide-y divide-border-soft">
+    <ul class="mt-2 -mb-2 divide-y divide-border-soft">
       <li>
         <label
           for="setting-email"
@@ -87,16 +96,6 @@
         </label>
       </li>
     </ul>
-
-    <div class="mt-6">
-      <p class="text-label text-text-muted" role="status">
-        @if (saving()) {
-          Saving…
-        } @else if (saved()) {
-          Your settings have been saved.
-        }
-      </p>
-    </div>
   }
 </section>
 

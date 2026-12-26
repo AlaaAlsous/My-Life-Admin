@@ -140,6 +140,28 @@ describe('DocumentsPage', () => {
     expect(el.textContent).toContain('No documents yet');
   });
 
+  it('sorts by what expires next, with expired and undated documents last', async () => {
+    const { fixture, http, el } = setup();
+    const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    http.expectOne(documentsUrl).flush([
+      { ...doc, id: 1, title: 'Undated', expiryDate: null },
+      { ...doc, id: 2, title: 'Expired', expiryDate: inDays(-9) },
+      { ...doc, id: 3, title: 'Later', expiryDate: inDays(90) },
+      { ...doc, id: 4, title: 'Soon', expiryDate: inDays(3) },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const select = el.querySelector<HTMLSelectElement>('#document-sort')!;
+    select.value = 'expiry';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const text = el.querySelector('ul')!.textContent!;
+    const order = ['Soon', 'Later', 'Expired', 'Undated'].map((title) => text.indexOf(title));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
   it('opens the add dialog and reloads the list when a document is saved', async () => {
     const { fixture, http, el } = setup();
     http.expectOne(documentsUrl).flush([]);

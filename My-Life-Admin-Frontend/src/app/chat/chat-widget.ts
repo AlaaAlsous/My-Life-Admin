@@ -6,6 +6,8 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  afterRenderEffect,
+  viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { marked } from 'marked';
@@ -30,7 +32,25 @@ export class ChatWidget implements OnInit, OnDestroy {
   protected readonly error = signal<string | null>(null);
   protected readonly loadingHistory = signal(false);
 
+  private readonly messageList = viewChild<ElementRef<HTMLElement>>('messageList');
+
   private routerSubscription?: Subscription;
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.messages();
+      const sending = this.sending();
+      const list = this.messageList()?.nativeElement;
+
+      if (!list) {
+        return;
+      }
+
+      // A long answer is read from the question down, not from its last line.
+      const question = Array.from(list.querySelectorAll<HTMLElement>('.self-end')).at(-1);
+      list.scrollTop = sending || !question ? list.scrollHeight : question.offsetTop - 16;
+    });
+  }
 
   ngOnInit(): void {
     this.routerSubscription = this.router.events
