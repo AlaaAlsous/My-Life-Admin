@@ -51,6 +51,86 @@
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@utility btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+    color: #ffffff;
+  }
+}
+
+@utility btn-secondary {
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text);
+  }
+}
+
+@utility btn-danger {
+  border-color: var(--color-error);
+  background-color: var(--color-surface);
+  color: var(--color-error);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-error);
+  }
+
+  .dark & {
+    color: #fda4af;
+  }
+}
+
+@utility btn-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+}
+
+@utility field {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+}
+
+@utility card {
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  outline: 1px solid var(--color-border-soft);
+  outline-offset: -1px;
+}
+
 @layer base {
   body {
     background-color: var(--color-surface-muted);
