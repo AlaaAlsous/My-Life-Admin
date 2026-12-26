@@ -2,11 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { LoginModal } from '../login/login-modal';
+import { ForgotPasswordModal } from '../password-reset/forgot-password-modal';
 import { RegisterModal } from '../register/register-modal';
 
 @Component({
   selector: 'app-landing-page',
-  imports: [LoginModal, RegisterModal, RouterLink],
+  imports: [LoginModal, RegisterModal, ForgotPasswordModal, RouterLink],
   templateUrl: './landing-page.html',
 })
 export class LandingPage {
@@ -44,14 +45,21 @@ export class LandingPage {
   protected readonly isLoggedIn = this.authTokenService.isLoggedIn;
   protected readonly showLogin = signal(false);
   protected readonly showRegister = signal(false);
+  protected readonly showForgotPassword = signal(false);
 
   protected switchToRegister(): void {
     this.showLogin.set(false);
     this.showRegister.set(true);
   }
 
+  protected switchToForgotPassword(): void {
+    this.showLogin.set(false);
+    this.showForgotPassword.set(true);
+  }
+
   protected switchToLogin(): void {
     this.showRegister.set(false);
+    this.showForgotPassword.set(false);
     this.showLogin.set(true);
   }
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { uniqueUser, register } from './auth.helpers';
 
 function expiryInCurrentMonth(): string {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { uniqueUser, register, login, logout } from './auth.helpers';
 
 test.describe('Auth: register → login', () => {
