@@ -1,0 +1,65 @@
+<h3 class="text-base text-plum">Email reminder</h3>
+
+@if (reminder(); as reminder) {
+  <p class="mt-1 text-label text-text">
+    @if (reminder.status === ReminderStatus.Pending && reminder.nextAttemptAt) {
+      Not sent yet, trying again {{ reminder.nextAttemptAt | date: 'MMM d, y, HH:mm' }}
+    } @else if (reminder.status === ReminderStatus.Pending) {
+      We email you on <strong>{{ reminder.reminderDate | date: 'MMM d, y, HH:mm' }}</strong>
+    } @else if (reminder.status === ReminderStatus.Sent) {
+      <span class="font-medium text-success">
+        Sent
+        @if (reminder.sentAt) {
+          on {{ reminder.sentAt | date: 'MMM d, y, HH:mm' }}
+        }
+      </span>
+    } @else if (reminder.status === ReminderStatus.Failed) {
+      <span class="font-medium text-error">
+        The email could not be sent. Choose a new time to try again.
+      </span>
+    } @else {
+      Not sent, because email reminders are turned off in Settings.
+    }
+  </p>
+} @else if (expired()) {
+  <p class="mt-1 text-label text-text-muted">The date has passed.</p>
+}
+
+@if (error(); as message) {
+  <div class="mt-3">
+    <app-error-state [message]="message" />
+  </div>
+}
+@if (success(); as message) {
+  <p class="mt-2 text-label font-medium text-success" role="status">{{ message }}</p>
+}
+
+@if (!expired()) {
+  <app-reminder-choice
+    class="mt-3 block"
+    [eventDate]="event().eventDate"
+    [inputId]="'reminder-' + event().id"
+    [label]="reminder() ? 'Change reminder' : 'When should we email you?'"
+    [emptyLabel]="reminder() ? 'Choose a new time' : 'Choose a time'"
+    [(choice)]="choice"
+    [(custom)]="custom"
+  />
+}
+
+<div class="mt-3 flex flex-wrap gap-2 empty:hidden">
+  @if (!expired()) {
+    <button
+      type="button"
+      class="btn btn-small btn-primary"
+      [disabled]="choice() === null || saving()"
+      (click)="save()"
+    >
+      {{ reminder() ? 'Update reminder' : 'Add reminder' }}
+    </button>
+  }
+  @if (reminder(); as reminder) {
+    <button type="button" class="btn btn-small btn-danger" (click)="remove(reminder)">
+      Delete reminder
+    </button>
+  }
+</div>

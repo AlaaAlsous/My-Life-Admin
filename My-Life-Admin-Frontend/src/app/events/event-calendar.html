@@ -1,7 +1,4 @@
-<section
-  aria-label="Event calendar"
-  class="rounded-card bg-white p-3 shadow-soft ring-1 ring-border-soft sm:p-6"
->
+<section aria-label="Event calendar" class="card p-3 sm:p-6">
   <header class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-title text-plum" aria-live="polite">
       {{ monthStart() | date: 'MMMM y' }}
@@ -10,24 +7,18 @@
     <div class="flex items-center gap-2">
       <button
         type="button"
-        class="rounded-control px-3 py-2 text-label ring-1 ring-border-soft hover:bg-surface-muted"
+        class="btn btn-small btn-secondary"
         aria-label="Previous month"
         (click)="previous()"
       >
         &lsaquo;
       </button>
 
-      <button
-        type="button"
-        class="rounded-control px-3 py-2 text-label ring-1 ring-border-soft hover:bg-surface-muted"
-        (click)="today()"
-      >
-        Today
-      </button>
+      <button type="button" class="btn btn-small btn-secondary" (click)="today()">Today</button>
 
       <button
         type="button"
-        class="rounded-control px-3 py-2 text-label ring-1 ring-border-soft hover:bg-surface-muted"
+        class="btn btn-small btn-secondary"
         aria-label="Next month"
         (click)="next()"
       >
@@ -36,7 +27,7 @@
     </div>
   </header>
 
-  @if (!hasEventsInMonth()) {
+  @if (!loading() && !hasEventsInMonth()) {
     <p class="mt-4 rounded-control bg-surface-muted px-4 py-3 text-label text-text-muted">
       No events this month.
     </p>
@@ -51,17 +42,22 @@
 
     @for (day of days(); track day.key) {
       <div
-        role="button"
-        tabindex="0"
-        class="relative min-h-20 cursor-pointer p-1 text-left hover:bg-surface-muted sm:min-h-28 sm:p-2"
+        [attr.role]="day.events.length ? 'button' : null"
+        [attr.tabindex]="day.events.length ? 0 : null"
+        class="relative min-h-14 p-1 text-left sm:min-h-28 sm:p-2"
+        [class.cursor-pointer]="day.events.length > 0"
+        [class.hover:bg-surface-muted]="day.events.length > 0"
         [class.bg-white]="day.inCurrentMonth && !isSelected(day)"
         [class.bg-surface-muted]="!day.inCurrentMonth && !isSelected(day)"
         [class.bg-blush]="isSelected(day)"
         [class.ring-2]="isSelected(day)"
         [class.ring-inset]="isSelected(day)"
         [class.ring-primary]="isSelected(day)"
-        [attr.aria-pressed]="isSelected(day)"
-        [attr.aria-label]="(day.date | date: 'fullDate') + ', ' + day.events.length + ' events'"
+        [attr.aria-label]="
+          day.events.length
+            ? (day.date | date: 'fullDate') + ', ' + day.events.length + ' events'
+            : null
+        "
         (click)="selectDay(day)"
         (keydown.enter)="selectDay(day)"
         (keydown.space)="selectDay(day); $event.preventDefault()"
@@ -76,7 +72,14 @@
           {{ day.date.getDate() }}
         </span>
 
-        <ul class="mt-1 space-y-1">
+        @if (day.events.length > 0) {
+          <span
+            class="absolute inset-x-0 bottom-2 mx-auto h-2 w-2 rounded-full bg-primary sm:hidden"
+            aria-hidden="true"
+          ></span>
+        }
+
+        <ul class="mt-1 space-y-1 max-sm:hidden">
           @for (event of day.events.slice(0, maxVisible); track event.id) {
             <li>
               <button

@@ -36,7 +36,7 @@ describe('EventCalendar', () => {
     setup([]);
 
     expect(element.querySelector('h2')?.textContent).toContain('October 2026');
-    expect(element.querySelectorAll('[role="button"]').length).toBe(35);
+    expect(element.querySelectorAll('.grid > .relative').length).toBe(35);
     expect(element.textContent).toContain('Mon');
     expect(element.textContent).toContain('Sun');
   });
@@ -45,7 +45,7 @@ describe('EventCalendar', () => {
     setup([]);
 
     expect(element.textContent).toContain('No events this month.');
-    expect(element.querySelectorAll('[role="button"]').length).toBe(35);
+    expect(element.querySelectorAll('.grid > .relative').length).toBe(35);
   });
 
   it('shows event titles in the day cell', () => {
@@ -107,12 +107,14 @@ describe('EventCalendar', () => {
     expect(daySelections).toBe(0);
   });
 
-  it('emits daySelected when a day cell is clicked', () => {
-    setup([]);
+  it('emits daySelected when a day with events is clicked', () => {
+    setup([makeEvent(1, '2026-10-01T10:00:00')]);
     const selected: string[] = [];
     fixture.componentInstance.daySelected.subscribe((day) => selected.push(day.key));
 
-    (element.querySelectorAll('[role="button"]')[3] as HTMLElement).click();
+    const days = element.querySelectorAll<HTMLElement>('[role="button"]');
+    expect(days.length).toBe(1);
+    days[0].click();
 
     expect(selected).toEqual(['2026-10-01']);
   });
