@@ -16,7 +16,7 @@ public sealed class LocalDocumentAnalyzer(
     private const int MinTextCharactersPerPage = 20;
     private const int EnoughCharacters = 12_000;
 
-    // Cloudflare drops requests that take longer than 100 seconds, and the AI needs some of them.
+    // The proxy drops requests that take longer than 100 seconds, and the AI needs some of them.
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(70);
 
     private readonly SemaphoreSlim _lock = new(1, 1);
