@@ -1,18 +1,22 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EmptyState } from '../shared/states/empty-state';
+import { AuthTokenService } from '../auth/auth-token.service';
+import { DueBadge } from '../shared/dates/due-badge';
+import { PageHeader } from '../shared/page-header/page-header';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { DashboardService, DashboardSummary } from './dashboard.service';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [DatePipe, EmptyState, ErrorState, LoadingState, RouterLink],
+  imports: [DatePipe, DueBadge, ErrorState, LoadingState, PageHeader, RouterLink],
   templateUrl: './dashboard-page.html',
 })
 export class DashboardPage {
   private readonly dashboardService = inject(DashboardService);
+
+  protected readonly firstName = inject(AuthTokenService).getUserName()?.trim().split(/\s+/)[0];
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);

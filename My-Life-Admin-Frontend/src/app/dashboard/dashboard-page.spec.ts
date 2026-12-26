@@ -94,7 +94,7 @@ describe('DashboardPage', () => {
     fixture.detectChanges();
 
     const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain('/events?event=2&focus=details');
+    expect(hrefs).toContain('/events?event=2');
   });
 
   it('shows empty states when there is no data', async () => {
