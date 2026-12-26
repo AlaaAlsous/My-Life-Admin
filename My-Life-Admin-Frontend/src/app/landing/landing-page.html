@@ -95,6 +95,13 @@
     (closed)="showLogin.set(false)"
     (loggedIn)="onLoggedIn()"
     (registerRequested)="switchToRegister()"
+    (forgotPasswordRequested)="switchToForgotPassword()"
+  />
+}
+@if (showForgotPassword()) {
+  <app-forgot-password-modal
+    (closed)="showForgotPassword.set(false)"
+    (loginRequested)="switchToLogin()"
   />
 }
 @if (showRegister()) {

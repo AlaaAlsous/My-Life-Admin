@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { LandingPage } from './landing-page';
@@ -8,7 +9,7 @@ describe('LandingPage', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [LandingPage],
-      providers: [provideRouter([])],
+      providers: [provideHttpClient(), provideRouter([])],
     }).compileComponents();
   });
   afterEach(() => localStorage.clear());
@@ -78,5 +79,26 @@ describe('LandingPage', () => {
     await fixture.whenStable();
 
     expect(el.querySelector('app-login-modal')).not.toBeNull();
+  });
+
+  it('switches from the login modal to the forgot password modal and back', async () => {
+    const fixture = TestBed.createComponent(LandingPage);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const click = async (label: string) => {
+      Array.from(el.querySelectorAll('button'))
+        .find((button) => button.textContent?.trim() === label)!
+        .click();
+      await fixture.whenStable();
+    };
+
+    await click('Get Started');
+    await click('Forgot password?');
+    expect(el.querySelector('app-login-modal')).toBeNull();
+    expect(el.querySelector('app-forgot-password-modal')).not.toBeNull();
+
+    await click('Back to log in');
+    expect(el.querySelector('app-login-modal')).not.toBeNull();
+    expect(el.querySelector('app-forgot-password-modal')).toBeNull();
   });
 });
