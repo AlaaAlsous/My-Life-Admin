@@ -286,7 +286,7 @@ Ger automatisk textutvinning och förslag på metadata vid dokumentuppladdning.
 
 **Viktigt:** Dokumentanalysen görs i två steg:
 
-1. **Textläsning (OCR):** Azure Document Intelligence används när `DocumentIntelligence:Endpoint` och `DocumentIntelligence:ApiKey` finns. Annars läses dokumentet lokalt med Poppler och Tesseract.
+1. **Textläsning (OCR):** Azure Document Intelligence används när `DocumentIntelligence:Endpoint` och `DocumentIntelligence:ApiKey` finns. Annars läses dokumentet lokalt med Poppler och Tesseract, om `LocalOcr:Enabled` är `true`. Den är avstängd som standard men påslagen i Docker-imagen. Är ingen av dem inställd fyller du i uppgifterna själv.
 2. **AI-tjänsten** (samma `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Deployment` som ovan) strukturerar texten till titel, kategori, utgångsdatum och beskrivning.
 
 Endast `DocumentIntelligence`-inställningarna är specifika; OpenAI-inställningarna återanvänds från chatt-konfigurationen. Valfritt: `DocumentIntelligence:ModelId` (standard `prebuilt-read`).
