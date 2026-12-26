@@ -56,7 +56,8 @@
                 class="group flex w-full items-center justify-between gap-4 py-3 text-left"
                 (click)="onEventSelected(event)"
               >
-                <span class="min-w-0">
+                <app-date-tile [date]="event.eventDate" class="shrink-0" />
+                <span class="min-w-0 flex-1">
                   <span class="block font-medium wrap-anywhere text-plum group-hover:text-primary">
                     {{ displayTitle(event) }}
                   </span>
@@ -88,7 +89,8 @@
                   class="group flex w-full items-center justify-between gap-4 py-3 text-left"
                   (click)="onEventSelected(event)"
                 >
-                  <span class="min-w-0">
+                  <app-date-tile [date]="event.eventDate" class="shrink-0" />
+                  <span class="min-w-0 flex-1">
                     <span
                       class="block font-medium wrap-anywhere text-plum group-hover:text-primary"
                     >
