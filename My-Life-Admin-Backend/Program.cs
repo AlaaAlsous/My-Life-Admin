@@ -58,6 +58,8 @@ else
 builder.Services.Configure<RegistrationOptions>(
     builder.Configuration.GetSection(RegistrationOptions.SectionName));
 builder.Services.AddAuthRateLimiter();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 
 var clientIpHeader = builder.Configuration["ClientIpHeader"];
 var readsClientIpFromHeader = !string.IsNullOrWhiteSpace(clientIpHeader);
@@ -229,7 +231,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseCors();
 
-// Browsers and Cloudflare check for a newer version, so a deploy is visible at once.
+// Browsers and proxies check for a newer version, so a deploy is visible at once.
 var staticFiles = new StaticFileOptions
 {
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"

@@ -1,5 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthTokenService } from '../auth/auth-token.service';
 import { SettingsDto } from '../models/settings.dto';
+import { PageHeader } from '../shared/page-header/page-header';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { ThemeService } from '../shared/theme/theme.service';
@@ -7,12 +10,16 @@ import { SettingsService } from './settings.service';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [ErrorState, LoadingState],
+  imports: [ErrorState, LoadingState, PageHeader],
   templateUrl: './settings-page.html',
 })
 export class SettingsPage {
   private readonly settingsService = inject(SettingsService);
   private readonly themeService = inject(ThemeService);
+  private readonly authTokenService = inject(AuthTokenService);
+  private readonly router = inject(Router);
+
+  protected readonly userName = this.authTokenService.getUserName();
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -53,6 +60,11 @@ export class SettingsPage {
   protected setEmailNotifications(value: boolean): void {
     this.emailNotifications.set(value);
     this.persist();
+  }
+
+  protected logout(): void {
+    this.authTokenService.clearToken();
+    void this.router.navigateByUrl('/');
   }
 
   private persist(): void {

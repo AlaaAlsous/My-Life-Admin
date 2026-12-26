@@ -20,7 +20,7 @@ public static class DashboardEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var summary = await dashboardService.GetSummaryAsync(userId, DateTime.UtcNow);
+        var summary = await dashboardService.GetSummaryAsync(userId, DateTime.UtcNow.Date);
         return TypedResults.Ok(summary);
     }
 }

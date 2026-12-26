@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { AddDocumentDialog } from './add-document-dialog';
 import { DocumentsPage } from './documents-page';
 import { AuthTokenService } from '../auth/auth-token.service';
 import { ConfirmationService } from '../shared/confirmation/confirmation.service';
@@ -33,12 +35,6 @@ describe('DocumentsPage', () => {
     return { fixture, http, tokenService, el: fixture.nativeElement as HTMLElement };
   }
 
-  function uploadButton(el: HTMLElement): HTMLButtonElement {
-    return Array.from(el.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Upload',
-    ) as HTMLButtonElement;
-  }
-
   afterEach(() => {
     localStorage.clear();
     vi.unstubAllGlobals();
@@ -64,65 +60,6 @@ describe('DocumentsPage', () => {
     expect(el.textContent).toContain('Passport');
     expect(el.textContent).toContain('passport.pdf');
     expect(el.textContent).toContain('Identity');
-  });
-
-  it('requires a file before uploading', () => {
-    const { fixture, el, http } = setup();
-    http.expectOne(documentsUrl).flush([]);
-
-    uploadButton(el).click();
-    fixture.detectChanges();
-
-    expect(el.textContent).toContain('A file is required.');
-    http.expectNone(documentsUrl);
-  });
-
-  it('uploads a document and reloads the list', async () => {
-    const { fixture, http, el } = setup();
-    http.expectOne(documentsUrl).flush([]);
-
-    const titleInput = el.querySelector<HTMLInputElement>('#doc-title')!;
-    titleInput.value = 'Passport';
-    titleInput.dispatchEvent(new Event('input'));
-
-    const file = new File(['contents'], 'passport.pdf', { type: 'application/pdf' });
-    const fileInput = el.querySelector<HTMLInputElement>('#doc-file')!;
-    Object.defineProperty(fileInput, 'files', { configurable: true, value: [file] });
-    fileInput.dispatchEvent(new Event('change'));
-
-    uploadButton(el).click();
-
-    const uploadRequest = http.expectOne(documentsUrl);
-    expect(uploadRequest.request.method).toBe('POST');
-    expect(uploadRequest.request.body).toBeInstanceOf(FormData);
-    const formData = uploadRequest.request.body as FormData;
-    expect(formData.get('Title')).toBe('Passport');
-    expect(formData.get('File')).toBe(file);
-    uploadRequest.flush({
-      id: 1,
-      title: 'Passport',
-      fileName: 'passport.pdf',
-      description: null,
-      category: null,
-      expiryDate: null,
-      uploadedAt: '2026-06-01T00:00:00Z',
-    });
-
-    http.expectOne(documentsUrl).flush([
-      {
-        id: 1,
-        title: 'Passport',
-        fileName: 'passport.pdf',
-        description: null,
-        category: null,
-        expiryDate: null,
-        uploadedAt: '2026-06-01T00:00:00Z',
-      },
-    ]);
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(el.textContent).toContain('Passport');
   });
 
   it('triggers a blob download', async () => {
@@ -203,52 +140,25 @@ describe('DocumentsPage', () => {
     expect(el.textContent).toContain('No documents yet');
   });
 
-  it('deletes the uploaded document when review is cancelled', async () => {
+  it('opens the add dialog and reloads the list when a document is saved', async () => {
     const { fixture, http, el } = setup();
     http.expectOne(documentsUrl).flush([]);
-
-    const file = new File(['contents'], 'passport.pdf', { type: 'application/pdf' });
-    const fileInput = el.querySelector<HTMLInputElement>('#doc-file')!;
-    Object.defineProperty(fileInput, 'files', { configurable: true, value: [file] });
-    fileInput.dispatchEvent(new Event('change'));
-
-    uploadButton(el).click();
-
-    const uploadRequest = http.expectOne(documentsUrl);
-    expect(uploadRequest.request.method).toBe('POST');
-    uploadRequest.flush({
-      id: 1,
-      title: 'Passport',
-      fileName: 'passport.pdf',
-      description: null,
-      category: null,
-      expiryDate: null,
-      uploadedAt: '2026-06-01T00:00:00Z',
-    });
-
-    // The upload triggers a list refresh and then an analysis call.
-    http.expectOne(documentsUrl).flush([]);
-    http.expectOne(`${documentsUrl}1/analyze`).flush({
-      title: null,
-      category: null,
-      expiryDate: null,
-      description: null,
-    });
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // The form is now in review mode with a Cancel button.
-    const cancelButton = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find(
-      (b) => b.textContent?.trim() === 'Cancel',
-    )!;
-    expect(cancelButton).toBeTruthy();
-    cancelButton.click();
-
-    const deleteRequest = http.expectOne(`${documentsUrl}1`);
-    expect(deleteRequest.request.method).toBe('DELETE');
-    deleteRequest.flush(null);
-
-    await fixture.whenStable();
+    Array.from(el.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Add document')!
+      .click();
     fixture.detectChanges();
+
+    const dialog = fixture.debugElement.query(By.directive(AddDocumentDialog))
+      .componentInstance as AddDocumentDialog;
+    dialog.saved.emit({ document: doc, reminder: { date: '2030-01-06T11:00:00Z' } });
+    fixture.detectChanges();
+
+    http.expectOne(documentsUrl).flush([doc]);
+    expect(el.querySelector('app-add-document-dialog')).toBeNull();
+    expect(el.textContent).toContain('The document was saved.');
+    expect(el.textContent).toContain('We email you on Jan 6, 2030.');
   });
 });

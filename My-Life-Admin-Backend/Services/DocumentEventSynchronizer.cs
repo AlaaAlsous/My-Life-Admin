@@ -32,6 +32,7 @@ public class DocumentEventSynchronizer(
         {
             if (existing is not null)
             {
+                await DeleteRemindersAsync(existing);
                 eventRepository.Delete(existing);
             }
 
@@ -52,9 +53,12 @@ public class DocumentEventSynchronizer(
             return;
         }
 
+        var newDate = EventDates.FromExpiry(expiry);
+        await MoveRemindersAsync(existing, newDate - existing.EventDate);
+
         existing.Title = TitleFor(document);
         existing.Category = document.Category ?? string.Empty;
-        existing.EventDate = EventDates.FromExpiry(expiry);
+        existing.EventDate = newDate;
         eventRepository.Update(existing);
     }
 
@@ -64,15 +68,43 @@ public class DocumentEventSynchronizer(
 
         foreach (var eventItem in linked)
         {
-            // Cascade: delete reminders that belong to this event.
-            var reminders = await reminderRepository.GetByEventIdAsync(eventItem.Id);
+            await DeleteRemindersAsync(eventItem);
+            eventRepository.Delete(eventItem);
+        }
+    }
 
-            foreach (var reminder in reminders)
+    private async Task DeleteRemindersAsync(Event eventItem)
+    {
+        foreach (var reminder in await reminderRepository.GetByEventIdAsync(eventItem.Id))
+        {
+            reminderRepository.Delete(reminder);
+        }
+    }
+
+    // A reminder keeps its distance to the expiry date. One that was already handled
+    // is sent again for the new date, unless that time has passed too.
+    private async Task MoveRemindersAsync(Event eventItem, TimeSpan change)
+    {
+        if (change == TimeSpan.Zero)
+        {
+            return;
+        }
+
+        foreach (var reminder in await reminderRepository.GetByEventIdAsync(eventItem.Id))
+        {
+            var newDate = reminder.ReminderDate + change;
+
+            if (reminder.Status != ReminderStatus.Pending && newDate <= DateTime.UtcNow)
             {
-                reminderRepository.Delete(reminder);
+                continue;
             }
 
-            eventRepository.Delete(eventItem);
+            reminder.ReminderDate = newDate;
+            reminder.Status = ReminderStatus.Pending;
+            reminder.SentAt = null;
+            reminder.FailedAttempts = 0;
+            reminder.NextAttemptAt = null;
+            reminderRepository.Update(reminder);
         }
     }
 

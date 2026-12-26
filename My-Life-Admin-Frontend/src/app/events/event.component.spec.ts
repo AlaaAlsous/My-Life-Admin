@@ -17,18 +17,23 @@ describe('EventComponent', () => {
     title: 'Passport expires',
     description: 'Renew in time',
     category: 'Identity',
-    eventDate: new Date().toISOString(),
+    eventDate: new Date(new Date().setHours(23, 59, 59)).toISOString(),
     createdAt: '2026-01-01T00:00:00Z',
   };
 
-  function setup() {
+  function setup(view: 'List' | 'Month' = 'Month') {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(EventComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    return { fixture, http, el: fixture.nativeElement as HTMLElement };
+    const el = fixture.nativeElement as HTMLElement;
+    Array.from(el.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === view)!
+      .click();
+    fixture.detectChanges();
+    return { fixture, http, el };
   }
 
   function flushInitial(http: HttpTestingController, events: EventDto[]) {
@@ -79,7 +84,7 @@ describe('EventComponent', () => {
     (el.querySelector('app-event-calendar li button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    const details = el.querySelector('[aria-labelledby="event-details-heading"]');
+    const details = el.querySelector('[role="dialog"]');
     expect(details?.textContent).toContain('Passport');
     expect(details?.textContent).toContain('Expires');
     expect(details?.textContent).toContain('Identity');
@@ -110,7 +115,7 @@ describe('EventComponent', () => {
     (el.querySelector('app-event-calendar li button') as HTMLButtonElement).click();
     fixture.detectChanges();
     const button = Array.from(el.querySelectorAll('button')).find(
-      (b) => b.getAttribute('aria-label') === 'Delete reminder',
+      (b) => b.textContent?.trim() === 'Delete reminder',
     ) as HTMLButtonElement;
     return button;
   }
@@ -120,7 +125,7 @@ describe('EventComponent', () => {
     await openReminder(s, '2026-12-01T00:05:00Z');
 
     expect(s.el.textContent).toContain('Not sent yet, trying again');
-    expect(s.el.textContent).not.toContain('Reminder set');
+    expect(s.el.textContent).not.toContain('We email you on');
   });
 
   it('does not delete a reminder when the confirmation is cancelled', async () => {
@@ -218,5 +223,78 @@ describe('EventComponent', () => {
 
     expect(el.querySelector('[role="alert"]')).toBeNull();
     expect(el.textContent).toContain('Passport');
+  });
+
+  function flushAll(http: HttpTestingController, events: EventDto[]) {
+    http.expectOne((r) => r.url === eventsUrl && !r.params.has('from')).flush(events);
+  }
+
+  const daysAhead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+  it('lists upcoming events first and keeps expired ones apart', async () => {
+    const { fixture, http, el } = setup('List');
+    flushInitial(http, []);
+    flushAll(http, [
+      { ...event, id: 1, title: 'Passport', eventDate: daysAhead(90) },
+      { ...event, id: 2, title: 'Gym', eventDate: daysAhead(-5) },
+      { ...event, id: 3, title: 'Insurance', eventDate: daysAhead(4) },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const titles = (selector: string) =>
+      Array.from(el.querySelectorAll(selector)).map((b) =>
+        b.querySelector('span span')?.textContent?.trim(),
+      );
+    expect(titles('section > ul button')).toEqual(['Insurance', 'Passport']);
+    expect(titles('details button')).toEqual(['Gym']);
+    expect(el.querySelector('section > ul')?.textContent).toContain('In 4 days');
+  });
+
+  it('keeps an event that expires today among the upcoming ones', async () => {
+    const { fixture, http, el } = setup('List');
+    flushInitial(http, []);
+    flushAll(http, [{ ...event, eventDate: new Date(new Date().setHours(0, 0, 0)).toISOString() }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('section > ul')?.textContent).toContain('Today');
+    expect(el.querySelector('details')).toBeNull();
+  });
+
+  it('offers only reminder times that have not passed', async () => {
+    const { fixture, http, el } = setup('List');
+    flushInitial(http, []);
+    flushAll(http, [{ ...event, eventDate: daysAhead(4) }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    el.querySelector<HTMLButtonElement>('section > ul button')!.click();
+    fixture.detectChanges();
+
+    const options = Array.from(el.querySelectorAll('#reminder-1 option')).map((o) =>
+      o.textContent?.trim(),
+    );
+    expect(options).toEqual(['Choose a time', '1 day before', 'Custom date and time']);
+  });
+
+  it('closes the details after the event is deleted', async () => {
+    const { fixture, http, el } = setup('List');
+    flushInitial(http, []);
+    flushAll(http, [{ ...event, documentId: null, eventDate: daysAhead(4) }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('section > ul button')!.click();
+    fixture.detectChanges();
+
+    Array.from(el.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Delete')!
+      .click();
+    TestBed.inject(ConfirmationService).accept();
+    http.expectOne({ method: 'DELETE', url: `${eventsUrl}1` }).flush(null);
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(el.textContent).toContain('Event deleted successfully.');
   });
 });

@@ -1,9 +1,9 @@
 <div
-  class="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-50 flex flex-col items-end"
+  class="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 md:bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col items-end"
 >
   @if (open()) {
     <div
-      class="mb-3 flex h-112 max-h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-card bg-white shadow-lift ring-1 ring-border-soft"
+      class="mb-3 flex h-112 max-h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-card bg-white shadow-lift ring-1 ring-border-soft"
     >
       <header class="flex items-center justify-between gap-2 bg-primary px-4 py-3 text-white">
         <div>
@@ -85,7 +85,7 @@
 
   <button
     type="button"
-    class="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lift transition hover:bg-primary-hover"
+    class="flex h-14 w-14 max-md:hidden items-center justify-center rounded-full bg-primary text-white shadow-lift transition hover:bg-primary-hover"
     [attr.aria-label]="open() ? 'Close AI chat' : 'Open AI chat'"
     (click)="toggleOpen()"
   >

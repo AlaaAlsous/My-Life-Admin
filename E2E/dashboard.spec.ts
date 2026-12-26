@@ -39,8 +39,8 @@ test.describe('Dashboard', () => {
     await page.goto('/events');
     const allEvents = page.locator('section[aria-labelledby="all-events-heading"]');
     await allEvents.getByRole('button', { name: new RegExp(title) }).first().click();
-    const details = page.locator('section[aria-labelledby="event-details-heading"]');
-    await details.getByLabel('Reminder').selectOption({ label: '1 week before' });
+    const details = page.getByRole('dialog', { name: title });
+    await details.getByLabel('When should we email you?').selectOption({ label: '1 week before' });
     await details.getByRole('button', { name: 'Add reminder' }).click();
     await expect(page.getByText('Reminder created successfully.')).toBeVisible();
 

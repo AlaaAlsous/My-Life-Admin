@@ -22,7 +22,7 @@ export class ChatWidget implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef);
 
-  protected readonly open = signal(false);
+  readonly open = signal(false);
   protected readonly documentId = signal<number | null>(null);
   protected readonly messages = signal<ChatMessageDto[]>([]);
   protected readonly input = signal('');
@@ -56,7 +56,7 @@ export class ChatWidget implements OnInit, OnDestroy {
     }
   }
 
-  protected toggleOpen(): void {
+  toggleOpen(): void {
     this.open.update((value) => !value);
   }
 

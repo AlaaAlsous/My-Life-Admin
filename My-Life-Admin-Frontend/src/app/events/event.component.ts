@@ -1,29 +1,22 @@
-import { DatePipe } from '@angular/common';
-import {
-  afterNextRender,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  Injector,
-  OnDestroy,
-  OnInit,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { DatePipe, formatDate, NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, LOCALE_ID, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { EventDto } from '../models/event.dto';
 import { ReminderDto, ReminderStatus } from '../models/reminder.dto';
+import { daysUntil } from '../shared/dates/dates';
+import { DueBadge } from '../shared/dates/due-badge';
+import { Dialog } from '../shared/dialog/dialog';
+import { PageHeader } from '../shared/page-header/page-header';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { buildMonthGrid, CalendarDay } from './calendar.utils';
 import { ConfirmationService } from '../shared/confirmation/confirmation.service';
 import { EventCalendar } from './event-calendar';
 import { EventService } from './event.service';
+import { ReminderPanel } from './reminder-panel';
 import { ReminderService } from './reminder.service';
-import { EventTimeline } from './event-timeline';
 
 @Component({
   selector: 'app-event',
@@ -35,7 +28,11 @@ import { EventTimeline } from './event-timeline';
     ErrorState,
     LoadingState,
     EventCalendar,
-    EventTimeline,
+    Dialog,
+    DueBadge,
+    NgTemplateOutlet,
+    PageHeader,
+    ReminderPanel,
   ],
   templateUrl: './event.component.html',
 })
@@ -43,14 +40,12 @@ export class EventComponent implements OnInit, OnDestroy {
   private readonly eventService = inject(EventService);
   private readonly reminderService = inject(ReminderService);
   private readonly confirmation = inject(ConfirmationService);
-  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
-  private readonly eventDetails = viewChild<ElementRef<HTMLElement>>('eventDetails');
+  private readonly locale = inject(LOCALE_ID);
 
   private eventsRequest?: Subscription;
   private allEventsRequest?: Subscription;
   private pendingEventId: number | null = null;
-  private pendingOpenDetails = false;
 
   protected readonly month = signal(this.startOfMonth(new Date()));
   protected readonly events = signal<EventDto[]>([]);
@@ -64,8 +59,7 @@ export class EventComponent implements OnInit, OnDestroy {
 
   protected readonly selectedDate = signal<Date | null>(null);
   protected readonly selectedEvents = signal<EventDto[] | null>(null);
-  protected readonly highlightedEventId = signal<number | null>(null);
-  protected readonly showTimeline = signal(false);
+  protected readonly view = signal<'list' | 'month'>('list');
 
   protected readonly editingEventId = signal<number | null>(null);
   protected readonly savingEvent = signal(false);
@@ -81,24 +75,41 @@ export class EventComponent implements OnInit, OnDestroy {
     ),
   );
 
+  protected readonly upcomingEvents = computed(() =>
+    this.sortedEvents().filter((event) => !this.isPastEvent(event)),
+  );
+
+  protected readonly pastEvents = computed(() =>
+    this.sortedEvents()
+      .filter((event) => this.isPastEvent(event))
+      .reverse(),
+  );
+
+  protected readonly dialogHeading = computed(() => {
+    const selected = this.selectedEvents() ?? [];
+    return selected.length === 1
+      ? this.displayTitle(selected[0])
+      : `${selected.length} events on this day`;
+  });
+
   protected readonly ReminderStatus = ReminderStatus;
 
-  protected remindersForEvent(eventId: number): ReminderDto[] {
-    return this.reminders()
-      .filter((r) => r.eventId === eventId)
-      .sort((a, b) => new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime());
-  }
+  protected reminderSummary(event: EventDto): string {
+    const reminder = this.getReminderForEvent(event.id);
 
-  protected reminderStatusLabel(reminder: ReminderDto): string {
+    if (!reminder) return 'No reminder';
+
     switch (reminder.status) {
       case ReminderStatus.Sent:
-        return 'Sent';
+        return 'Reminder sent';
       case ReminderStatus.Failed:
-        return 'Failed';
+        return 'Reminder could not be sent';
       case ReminderStatus.Skipped:
-        return 'Skipped';
+        return 'Reminder not sent, emails are off';
       default:
-        return reminder.nextAttemptAt ? 'Retrying' : 'Pending';
+        return reminder.nextAttemptAt
+          ? 'Reminder not sent yet, trying again'
+          : `Reminder on ${formatDate(reminder.reminderDate, 'mediumDate', this.locale)}`;
     }
   }
 
@@ -107,22 +118,8 @@ export class EventComponent implements OnInit, OnDestroy {
   }
 
   protected isPastEvent(event: EventDto): boolean {
-    return new Date(event.eventDate).getTime() < Date.now();
+    return daysUntil(event.eventDate) < 0;
   }
-
-  protected readonly reminderOptions = [
-    { label: '1 week before', months: 0, days: 7 },
-    { label: '1 month before', months: 1, days: 0 },
-    { label: '3 months before', months: 3, days: 0 },
-    { label: '6 months before', months: 6, days: 0 },
-    { label: 'Custom date and time', months: 0, days: 0 },
-  ];
-
-  protected readonly customReminderOption = 4;
-  protected selectedReminder: Record<number, number | undefined> = {};
-  protected selectedEditReminder: Record<number, number | undefined> = {};
-  protected customReminderDate: Record<number, string> = {};
-  protected customEditReminderDate: Record<number, string> = {};
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
@@ -130,8 +127,6 @@ export class EventComponent implements OnInit, OnDestroy {
       const id = raw ? Number(raw) : NaN;
 
       this.pendingEventId = Number.isFinite(id) ? id : null;
-      this.pendingOpenDetails = params.get('focus') === 'details';
-      this.highlightedEventId.set(this.pendingEventId);
 
       if (this.pendingEventId != null) {
         this.tryResolvePendingEvent();
@@ -162,31 +157,13 @@ export class EventComponent implements OnInit, OnDestroy {
     }
 
     this.pendingEventId = null;
-    this.highlightedEventId.set(id);
-
-    if (this.pendingOpenDetails) {
-      this.pendingOpenDetails = false;
-      this.onEventSelected(event);
-    } else {
-      this.scrollToEventListItem(id);
-    }
+    this.onEventSelected(event);
   }
 
-  private scrollToEventListItem(id: number): void {
-    afterNextRender(
-      () => {
-        const element = document.getElementById(`event-${id}`);
-
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      },
-      { injector: this.injector },
-    );
-  }
-
-  protected toggleView(): void {
-    this.showTimeline.update((value) => !value);
+  protected reload(): void {
+    this.loadEvents();
+    this.loadAllEvents();
+    this.loadReminders();
   }
 
   protected loadEvents(): void {
@@ -264,32 +241,30 @@ export class EventComponent implements OnInit, OnDestroy {
       this.loadEvents();
     }
 
+    this.clearMessages();
     this.selectedDate.set(eventDate);
     this.selectedEvents.set([event]);
-
-    afterNextRender(
-      () => {
-        const element = this.eventDetails()?.nativeElement;
-
-        if (element) {
-          const extraScroll = -150;
-
-          const position = element.getBoundingClientRect().top + window.scrollY + extraScroll;
-
-          window.scrollTo({
-            top: position,
-            behavior: 'smooth',
-          });
-        }
-      },
-      { injector: this.injector },
-    );
   }
 
   protected onDaySelected(day: CalendarDay): void {
+    if (day.events.length === 0) {
+      return;
+    }
+
     this.cancelEditing();
+    this.clearMessages();
     this.selectedDate.set(day.date);
     this.selectedEvents.set(day.events);
+  }
+
+  protected closeDetails(): void {
+    this.clearSelection();
+    this.clearMessages();
+  }
+
+  private clearMessages(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
   }
 
   protected clearSelection(): void {
@@ -394,6 +369,9 @@ export class EventComponent implements OnInit, OnDestroy {
         );
 
         this.editingEventId.set(null);
+        if (this.selectedEvents()?.length === 0) {
+          this.clearSelection();
+        }
         this.successMessage.set('Event deleted successfully.');
       },
       error: () => {
@@ -406,158 +384,11 @@ export class EventComponent implements OnInit, OnDestroy {
     return this.reminders().find((reminder) => reminder.eventId === eventId);
   }
 
-  protected createReminder(event: EventDto): void {
-    this.successMessage.set('');
-    this.errorMessage.set('');
-
-    const optionIndex = this.selectedReminder[event.id];
-
-    if (optionIndex === undefined) {
-      return;
-    }
-
-    const reminderDate = this.getSelectedReminderDate(
-      event,
-      optionIndex,
-      this.customReminderDate[event.id],
-    );
-
-    if (!reminderDate) {
-      this.errorMessage.set('Please select a valid reminder date and time.');
-      return;
-    }
-
-    this.reminderService
-      .create({
-        eventId: event.id,
-        documentId: null,
-        reminderDate,
-      })
-      .subscribe({
-        next: (reminder) => {
-          this.reminders.update((reminders) => [...reminders, reminder]);
-
-          delete this.selectedReminder[event.id];
-          delete this.customReminderDate[event.id];
-
-          this.successMessage.set('Reminder created successfully.');
-        },
-        error: () => {
-          this.errorMessage.set('Could not create reminder.');
-        },
-      });
-  }
-
-  protected deleteReminder(reminderId: number): void {
-    void this.confirmation.confirm({
-      title: 'Delete reminder?',
-      description: 'This reminder will be permanently deleted. This cannot be undone.',
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-      destructive: true,
-      onConfirm: () => this.performDeleteReminder(reminderId),
-    });
-  }
-
-  private performDeleteReminder(reminderId: number): void {
-    this.successMessage.set('');
-    this.errorMessage.set('');
-
-    this.reminderService.delete(reminderId).subscribe({
-      next: () => {
-        this.reminders.update((reminders) =>
-          reminders.filter((reminder) => reminder.id !== reminderId),
-        );
-
-        this.successMessage.set('Reminder deleted successfully.');
-      },
-      error: () => {
-        this.errorMessage.set('Could not delete reminder.');
-      },
-    });
-  }
-
-  protected updateReminder(event: EventDto, reminder: ReminderDto): void {
-    this.successMessage.set('');
-    this.errorMessage.set('');
-
-    const optionIndex = this.selectedEditReminder[event.id];
-
-    if (optionIndex === undefined) {
-      return;
-    }
-
-    const reminderDate = this.getSelectedReminderDate(
-      event,
-      optionIndex,
-      this.customEditReminderDate[event.id],
-    );
-
-    if (!reminderDate) {
-      this.errorMessage.set('Please select a valid reminder date and time.');
-      return;
-    }
-
-    this.reminderService
-      .update(reminder.id, {
-        eventId: event.id,
-        documentId: reminder.documentId,
-        reminderDate,
-      })
-      .subscribe({
-        next: (updatedReminder) => {
-          this.reminders.update((reminders) =>
-            reminders.map((existing) =>
-              existing.id === updatedReminder.id ? updatedReminder : existing,
-            ),
-          );
-
-          delete this.selectedEditReminder[event.id];
-          delete this.customEditReminderDate[event.id];
-
-          this.successMessage.set('Reminder updated successfully.');
-        },
-        error: () => {
-          this.errorMessage.set('Could not update reminder.');
-        },
-      });
-  }
-
-  private getSelectedReminderDate(
-    event: EventDto,
-    optionIndex: number,
-    customDate: string | undefined,
-  ): string | null {
-    if (optionIndex === this.customReminderOption) {
-      if (!customDate) {
-        return null;
-      }
-
-      const date = new Date(customDate);
-
-      if (Number.isNaN(date.getTime())) {
-        return null;
-      }
-
-      return date.toISOString();
-    }
-
-    return this.reminderDateFor(event, optionIndex);
-  }
-
-  private reminderDateFor(event: EventDto, optionIndex: number): string {
-    const option = this.reminderOptions[optionIndex];
-    const reminderDate = new Date(event.eventDate);
-
-    if (option.months > 0) {
-      reminderDate.setMonth(reminderDate.getMonth() - option.months);
-    }
-
-    if (option.days > 0) {
-      reminderDate.setDate(reminderDate.getDate() - option.days);
-    }
-
-    return reminderDate.toISOString();
+  protected onReminderChange(eventId: number, reminder: ReminderDto | undefined): void {
+    this.reminders.update((reminders) => [
+      ...reminders.filter((existing) => existing.eventId !== eventId),
+      ...(reminder ? [reminder] : []),
+    ]);
   }
 
   private startOfMonth(date: Date): Date {

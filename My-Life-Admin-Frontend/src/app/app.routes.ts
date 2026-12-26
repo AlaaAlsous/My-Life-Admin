@@ -10,7 +10,7 @@ import { SettingsPage } from './settings/settings-page';
 
 export const routes: Routes = [
   { path: '', component: LandingPage, title: 'My Life Admin' },
-  { path: 'dashboard', component: DashboardPage, title: 'Dashboard', canActivate: [authGuard] },
+  { path: 'dashboard', component: DashboardPage, title: 'Home', canActivate: [authGuard] },
   { path: 'documents', component: DocumentsPage, title: 'Documents', canActivate: [authGuard] },
   {
     path: 'documents/:id',
@@ -18,6 +18,6 @@ export const routes: Routes = [
     title: 'Document',
     canActivate: [authGuard],
   },
-  { path: 'events', component: EventComponent, title: 'Events', canActivate: [authGuard] },
+  { path: 'events', component: EventComponent, title: 'Calendar', canActivate: [authGuard] },
   { path: 'settings', component: SettingsPage, title: 'Settings', canActivate: [authGuard] },
 ];

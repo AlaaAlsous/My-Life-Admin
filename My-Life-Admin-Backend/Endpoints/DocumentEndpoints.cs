@@ -124,7 +124,7 @@ public static class DocumentEndpoints
             Title = form.Title.Trim(),
             Description = TrimOrNull(form.Description),
             Category = TrimOrNull(form.Category),
-            ExpiryDate = form.ExpiryDate,
+            ExpiryDate = ToStoredExpiry(form.ExpiryDate),
             FileName = fileName,
         };
 
@@ -154,7 +154,7 @@ public static class DocumentEndpoints
             Title = request.Title.Trim(),
             Description = TrimOrNull(request.Description),
             Category = TrimOrNull(request.Category),
-            ExpiryDate = request.ExpiryDate,
+            ExpiryDate = ToStoredExpiry(request.ExpiryDate),
         };
 
         var updated = await documentService.UpdateAsync(id, userId, changes);
@@ -310,4 +310,7 @@ public static class DocumentEndpoints
 
         return null;
     }
+
+    private static DateTime? ToStoredExpiry(DateTime? expiry) =>
+        expiry is { } value ? EventDates.FromExpiry(value) : null;
 }

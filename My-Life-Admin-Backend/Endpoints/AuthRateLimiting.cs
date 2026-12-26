@@ -24,7 +24,7 @@ public static class AuthRateLimiting
                 }));
         });
 
-    // Behind a Cloudflare tunnel the header is CF-Connecting-IP, which Cloudflare always sets itself.
+    // Behind a proxy, use a header that the proxy always sets itself.
     // Without it every visitor would share one limit.
     public static IServiceCollection AddClientIpFromHeader(this IServiceCollection services, string headerName) =>
         services.Configure<ForwardedHeadersOptions>(options =>

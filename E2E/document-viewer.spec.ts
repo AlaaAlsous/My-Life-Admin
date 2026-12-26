@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { uniqueUser, register } from './auth.helpers';
-import { uploadDocument, expiryLaterThisMonth } from './documents.helpers';
+import { uploadDocument, dateInDays } from './documents.helpers';
 
 test.describe('Document viewer', () => {
   test('öppnar ett dokument och redigerar titel och beskrivning', async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('Document viewer', () => {
     await register(page, uniqueUser('viewer-cal'));
 
     const title = `Calendar ${Date.now()}`;
-    await uploadDocument(page, { title, expiry: expiryLaterThisMonth() });
+    await uploadDocument(page, { title, expiry: dateInDays(10) });
 
     await page.locator('li', { hasText: title }).getByRole('link').click();
 

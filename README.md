@@ -6,6 +6,8 @@
 ![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-0078D4?logo=microsoftazure&logoColor=white)
 ![Azure SQL](https://img.shields.io/badge/Azure%20SQL-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Azure Blob Storage](https://img.shields.io/badge/Azure%20Blob%20Storage-008AD7?logo=microsoftazure&logoColor=white)
@@ -66,8 +68,8 @@ Systemet låter användare:
 - Ladda upp dokument (PDF och bilder, max 10 MB)
 - Sök, visa, redigera, ladda ner och radera dokument
 - Utgångsdatum skapar automatiskt en kalenderhändelse
-- AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Azure Document Intelligence)
-- Fillagring lokalt (utveckling) eller i Azure Blob Storage (produktion)
+- AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Poppler och Tesseract, eller Azure Document Intelligence)
+- Fillagring på disk eller i Azure Blob Storage
 
 ### Kalender & Händelser
 
@@ -91,7 +93,7 @@ Systemet låter användare:
 ### AI-chatt
 
 - Global chatt och chatt per dokument
-- Webbsökning om Azure OpenAI är konfigurerat
+- Webbsökning om AI-tjänsten är konfigurerad och stödjer det
 - Chathistorik sparas per dokument
 
 ### Konto & Inställningar
@@ -121,8 +123,9 @@ Projektet är uppdelat i tre delar:
 - JWT-autentisering
 - SQLite (development)
 - PostgreSQL eller SQL Server / Azure SQL (production)
-- Azure Blob Storage (fillagring i produktion)
-- Azure OpenAI + Azure Document Intelligence (valfria integrationer)
+- Fillagring på disk eller i Azure Blob Storage
+- OpenAI-kompatibel AI-tjänst, till exempel Azure OpenAI eller Groq (valfri)
+- Poppler och Tesseract, eller Azure Document Intelligence, för att läsa dokument
 
 ### Frontend
 
@@ -256,10 +259,12 @@ npm test
 - Lokal databas (development): SQLite `Data/mylife.db`
 - JWT-signeringsnyckel: `Jwt__SigningKey` (miljövariabel eller user-secrets)
 - Produktion:
-  - Azure SQL Server (`ConnectionStrings__SqlServerConnection`)
-  - Azure Blob Storage (`FileStorage__ConnectionString`)
+  - PostgreSQL (`DATABASE_URL`), eller Azure SQL Server (`ConnectionStrings__SqlServerConnection`)
+  - Filer på disk, eller Azure Blob Storage (`FileStorage__ConnectionString`)
 
-### AI-chatt (Azure OpenAI)
+### AI-chatt
+
+Fungerar med Azure OpenAI och andra OpenAI-kompatibla tjänster, till exempel Groq.
 
 - `Ai:Endpoint` - till exempel `https://din-resurs.openai.azure.com/openai/v1`
 - `Ai:ApiKey` - API-nyckeln
@@ -275,14 +280,14 @@ dotnet user-secrets set "Ai:ApiKey" "DIN_API_NYCKEL"
 dotnet user-secrets set "Ai:Deployment" "DIN_DEPLOYMENT"
 ```
 
-### Dokumentanalys (Azure Document Intelligence + Azure OpenAI)
+### Dokumentanalys
 
 Ger automatisk textutvinning och förslag på metadata vid dokumentuppladdning.
 
-**Viktigt:** Dokumentanalysen använder två tjänster tillsammans:
+**Viktigt:** Dokumentanalysen görs i två steg:
 
-1. **Azure Document Intelligence** (`DocumentIntelligence:Endpoint` + `DocumentIntelligence:ApiKey`) extraherar råtext från dokumentet (OCR).
-2. **Azure OpenAI** (samma `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Deployment` som ovan) strukturerar texten till titel, kategori, utgångsdatum och beskrivning.
+1. **Textläsning (OCR):** Azure Document Intelligence används när `DocumentIntelligence:Endpoint` och `DocumentIntelligence:ApiKey` finns. Annars läses dokumentet lokalt med Poppler och Tesseract, om `LocalOcr:Enabled` är `true`. Den är avstängd som standard men påslagen i Docker-imagen. Är ingen av dem inställd fyller du i uppgifterna själv.
+2. **AI-tjänsten** (samma `Ai:Endpoint`, `Ai:ApiKey`, `Ai:Deployment` som ovan) strukturerar texten till titel, kategori, utgångsdatum och beskrivning.
 
 Endast `DocumentIntelligence`-inställningarna är specifika; OpenAI-inställningarna återanvänds från chatt-konfigurationen. Valfritt: `DocumentIntelligence:ModelId` (standard `prebuilt-read`).
 
@@ -327,7 +332,7 @@ Tabellerna skapas automatiskt när appen startar.
 | `DATABASE_URL`           | Ja    | `postgres://user:password@host:5432/databas`                                                    |
 | `Jwt__SigningKey`        | Ja    | Lång slumpad hemlighet (minst 32 tecken)                                                        |
 | `Registration__Code`     | Nej   | Inbjudningskod för att skapa konto. Tom betyder att vem som helst kan registrera sig            |
-| `ClientIpHeader`         | Nej   | `CF-Connecting-IP` bakom Cloudflare, så att gränsen för inloggningsförsök räknas per besökare   |
+| `ClientIpHeader`         | Nej   | Headern där en proxy skickar besökarens IP-adress, för gränsen för inloggningsförsök            |
 | `Ai__Endpoint`           | Nej   | Till exempel `https://api.groq.com/openai/v1`                                                   |
 | `Ai__ApiKey`             | Nej   | API-nyckeln                                                                                     |
 | `Ai__Deployment`         | Nej   | Till exempel `openai/gpt-oss-120b`                                                              |

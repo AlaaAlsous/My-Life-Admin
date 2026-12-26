@@ -15,6 +15,7 @@ export class EventCalendar {
   readonly month = input<Date>(new Date());
 
   readonly selectedDate = input<Date | null>(null);
+  readonly loading = input(false);
 
   readonly monthChange = output<Date>();
   readonly eventSelected = output<EventDto>();

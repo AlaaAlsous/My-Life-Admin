@@ -1,0 +1,162 @@
+<app-dialog
+  [heading]="uploaded() ? 'Check the details' : 'Add a document'"
+  [closeOnBackdrop]="false"
+  (closed)="cancel()"
+>
+  @if (error(); as message) {
+    <div class="mt-4">
+      <app-error-state [message]="message" />
+    </div>
+  }
+
+  @if (uploading()) {
+    <div class="mt-6 text-center" role="status">
+      <p class="font-medium text-plum">Uploading {{ fileName() }}…</p>
+    </div>
+  } @else if (uploaded(); as document) {
+    <p class="mt-3 truncate text-label text-text-muted" [title]="document.fileName">
+      {{ document.fileName }}
+    </p>
+
+    <p class="mt-3 rounded-control bg-surface-muted px-4 py-3 text-label text-text" role="status">
+      @if (analyzing()) {
+        Reading your document… You can fill in the details yourself meanwhile.
+      } @else if (filledIn()) {
+        We read the file and filled in what we found. Check it before you save.
+      } @else {
+        We could not read the file automatically. Please fill in the details.
+      }
+    </p>
+
+    <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); save()">
+      <div>
+        <label for="doc-title" class="block text-label font-medium text-plum">Title</label>
+        <input
+          id="doc-title"
+          type="text"
+          class="field"
+          [value]="title()"
+          (input)="title.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="doc-category" class="block text-label font-medium text-plum">Category</label>
+          <input
+            id="doc-category"
+            type="text"
+            class="field"
+            placeholder="For example Insurance"
+            list="doc-categories"
+            [value]="category()"
+            (input)="category.set($any($event.target).value)"
+          />
+          <datalist id="doc-categories">
+            @for (name of categories(); track name) {
+              <option [value]="name"></option>
+            }
+          </datalist>
+        </div>
+
+        <div>
+          <label for="doc-expiry" class="block text-label font-medium text-plum">Expiry date</label>
+          <input
+            id="doc-expiry"
+            type="date"
+            class="field"
+            [value]="expiry()"
+            (input)="expiry.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      @if (expiryDate(); as expiryDate) {
+        <app-reminder-choice
+          class="block rounded-control bg-surface-muted p-4"
+          inputId="doc-reminder"
+          label="Email reminder"
+          emptyLabel="No reminder"
+          [eventDate]="expiryDate"
+          [choice]="reminderChoice()"
+          (choiceChange)="pickedReminder.set($event)"
+          [(custom)]="customReminder"
+        />
+      } @else {
+        <p class="text-label text-text-muted">
+          Add an expiry date and we can email you before it expires.
+        </p>
+      }
+
+      <div>
+        <label for="doc-description" class="block text-label font-medium text-plum"
+          >Description</label
+        >
+        <textarea
+          id="doc-description"
+          rows="3"
+          class="field"
+          [value]="description()"
+          (input)="description.set($any($event.target).value)"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : 'Save document' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <p class="mt-2 text-text-muted">
+      Choose a file. We read it and fill in the details for you to check.
+    </p>
+
+    <label
+      class="mt-5 flex cursor-pointer flex-col items-center gap-3 rounded-card border-2 border-dashed border-border px-4 py-10 text-center hover:border-primary hover:bg-surface-muted has-focus-visible:border-primary has-focus-visible:bg-surface-muted"
+      [class.border-primary]="dragging()"
+      [class.bg-surface-muted]="dragging()"
+      (dragover)="$event.preventDefault(); dragging.set(true)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="h-10 w-10 text-primary"
+        aria-hidden="true"
+      >
+        <path
+          d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+        />
+      </svg>
+      <span class="font-semibold text-plum">Choose a file</span>
+      <span class="text-label text-text-muted">PDF or image, up to 10 MB</span>
+      <input
+        id="doc-file"
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,.heic,.bmp,.tif,.tiff"
+        class="sr-only"
+        (change)="onFileSelected($event)"
+      />
+    </label>
+
+    <label
+      class="btn btn-secondary mt-3 w-full cursor-pointer has-focus-visible:border-primary md:hidden"
+    >
+      Take a photo
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="sr-only"
+        (change)="onFileSelected($event)"
+      />
+    </label>
+  }
+</app-dialog>

@@ -108,6 +108,73 @@ public class DocumentEventSynchronizerTests
         _eventRepositoryMock.Verify(r => r.Delete(existing), Times.Once);
     }
 
+    private Reminder SetupReminder(Event eventItem, int daysBefore, ReminderStatus status)
+    {
+        var reminder = new Reminder
+        {
+            Id = 3,
+            EventId = eventItem.Id,
+            ReminderDate = eventItem.EventDate.AddDays(-daysBefore),
+            Status = status,
+            SentAt = status == ReminderStatus.Sent ? DateTime.UtcNow : null,
+            FailedAttempts = 2
+        };
+        _reminderRepositoryMock.Setup(r => r.GetByEventIdAsync(eventItem.Id)).ReturnsAsync([reminder]);
+        SetupLinked(eventItem);
+        return reminder;
+    }
+
+    [Theory]
+    [InlineData(ReminderStatus.Pending)]
+    [InlineData(ReminderStatus.Sent)]
+    [InlineData(ReminderStatus.Failed)]
+    public async Task SyncAsync_ExpiryDateMovedForward_MovesTheReminderToo(ReminderStatus status)
+    {
+        var oldDate = DateTime.UtcNow.Date.AddDays(3).AddHours(12);
+        var reminder = SetupReminder(new Event { Id = 9, DocumentId = 5, EventDate = oldDate }, 7, status);
+
+        await _synchronizer.SyncAsync(Passport(expiry: oldDate.AddYears(1)));
+
+        Assert.Equal(oldDate.AddYears(1).AddDays(-7), reminder.ReminderDate);
+        Assert.Equal(ReminderStatus.Pending, reminder.Status);
+        Assert.Null(reminder.SentAt);
+        Assert.Equal(0, reminder.FailedAttempts);
+    }
+
+    [Fact]
+    public async Task SyncAsync_SentReminderWouldStillBeInThePast_IsNotSentAgain()
+    {
+        var oldDate = DateTime.UtcNow.Date.AddDays(3).AddHours(12);
+        var reminder = SetupReminder(new Event { Id = 9, DocumentId = 5, EventDate = oldDate }, 7, ReminderStatus.Sent);
+
+        await _synchronizer.SyncAsync(Passport(expiry: oldDate.AddDays(1)));
+
+        Assert.Equal(ReminderStatus.Sent, reminder.Status);
+        Assert.Equal(oldDate.AddDays(-7), reminder.ReminderDate);
+    }
+
+    [Fact]
+    public async Task SyncAsync_SameExpiryDate_LeavesTheReminderAlone()
+    {
+        var date = DateTime.UtcNow.Date.AddDays(30).AddHours(12);
+        var reminder = SetupReminder(new Event { Id = 9, DocumentId = 5, EventDate = date }, 7, ReminderStatus.Sent);
+
+        await _synchronizer.SyncAsync(Passport(expiry: date));
+
+        Assert.Equal(ReminderStatus.Sent, reminder.Status);
+    }
+
+    [Fact]
+    public async Task SyncAsync_ExpiryDateRemoved_DeletesTheReminder()
+    {
+        var eventItem = new Event { Id = 9, DocumentId = 5, EventDate = DateTime.UtcNow.AddDays(30) };
+        var reminder = SetupReminder(eventItem, 7, ReminderStatus.Pending);
+
+        await _synchronizer.SyncAsync(Passport(expiry: null));
+
+        _reminderRepositoryMock.Verify(r => r.Delete(reminder), Times.Once);
+    }
+
     [Fact]
     public async Task SyncAsync_DoesNothing_WhenNoExpiryDateAndNoEvent()
     {
