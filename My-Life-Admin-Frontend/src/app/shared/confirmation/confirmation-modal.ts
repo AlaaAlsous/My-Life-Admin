@@ -33,18 +33,15 @@ const FOCUSABLE = 'button:not([disabled])';
             <button
               #cancelButton
               type="button"
-              class="rounded-full border border-border bg-white px-5 py-2.5 font-semibold text-text hover:bg-surface-muted"
+              class="btn btn-secondary"
               (click)="service.cancel()"
             >
               {{ state.cancelLabel }}
             </button>
             <button
               type="button"
-              class="rounded-full px-5 py-2.5 font-semibold text-white shadow-soft transition"
-              [class.bg-primary]="!state.destructive"
-              [class.hover:bg-primary-hover]="!state.destructive"
+              class="btn btn-primary"
               [class.bg-error]="state.destructive"
-              [class.hover:opacity-90]="state.destructive"
               (click)="service.accept()"
             >
               {{ state.confirmLabel }}
