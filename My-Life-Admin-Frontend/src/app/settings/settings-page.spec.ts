@@ -100,6 +100,18 @@ describe('SettingsPage', () => {
     expect(el.querySelector<HTMLInputElement>('#setting-email')!.checked).toBe(false);
   });
 
+  it('logs out from the account section', async () => {
+    localStorage.setItem('my-life-admin.auth-token', 'jwt');
+    const { el } = await loaded();
+
+    const button = el.querySelector<HTMLButtonElement>(
+      'section[aria-labelledby="account-heading"] button',
+    )!;
+    button.click();
+
+    expect(localStorage.getItem('my-life-admin.auth-token')).toBeNull();
+  });
+
   it('shows an error when saving fails', async () => {
     const { fixture, http, el } = await loaded();
 

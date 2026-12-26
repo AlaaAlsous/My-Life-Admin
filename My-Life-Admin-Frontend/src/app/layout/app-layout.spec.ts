@@ -32,8 +32,7 @@ describe('AppLayout', () => {
   it('shows no navigation when no routes exist', async () => {
     const { el } = await setup();
 
-    expect(el.querySelector('header nav')).toBeNull();
-    expect(el.querySelector('button[aria-controls="main-nav"]')).toBeNull();
+    expect(el.querySelector('nav')).toBeNull();
   });
 
   it('shows navigation links only for existing routes', async () => {
@@ -50,18 +49,21 @@ describe('AppLayout', () => {
     expect(el.querySelector('header nav')?.getAttribute('aria-label')).toBe('Main navigation');
   });
 
-  it('toggles the mobile menu with aria-expanded', async () => {
+  it('shows a bottom menu with the same links and the chat when logged in', async () => {
+    localStorage.setItem('my-life-admin.auth-token', 'jwt');
     const { fixture, el } = await setup([{ path: 'tasks', component: TasksPage }]);
-    const toggle = el.querySelector<HTMLButtonElement>('button[aria-controls="main-nav"]')!;
+    const menu = el.querySelector('nav.fixed')!;
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('header nav')?.classList).toContain('hidden');
+    expect(menu.querySelector('a')?.getAttribute('href')).toBe('/tasks');
 
-    toggle.click();
+    const chat = menu.querySelector<HTMLButtonElement>('button')!;
+    expect(chat.getAttribute('aria-expanded')).toBe('false');
+    chat.click();
     fixture.detectChanges();
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelector('header nav')?.classList).not.toContain('hidden');
+    expect(chat.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('app-chat-widget h2')?.textContent).toContain('AI assistant');
+    localStorage.clear();
   });
 
   it('opens the dialog for a new password from a reset link and removes the token', async () => {

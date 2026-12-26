@@ -16,9 +16,21 @@ import { RegisterModal } from '../register/register-modal';
 
 const resetFragmentPrefix = 'reset=';
 
+const navIcons: Record<string, string> = {
+  dashboard:
+    'M2.25 12l8.95-8.95a1.13 1.13 0 011.6 0L21.75 12M4.5 9.75v10.13c0 .62.5 1.12 1.13 1.12H9.75v-4.88c0-.62.5-1.12 1.13-1.12h2.24c.63 0 1.13.5 1.13 1.12V21h4.12c.63 0 1.13-.5 1.13-1.12V9.75',
+  documents:
+    'M19.5 14.25v-2.63a3.38 3.38 0 00-3.38-3.37h-1.5a1.13 1.13 0 01-1.12-1.13v-1.5a3.38 3.38 0 00-3.38-3.37H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.63c-.63 0-1.13.5-1.13 1.13v17.25c0 .62.5 1.12 1.13 1.12h12.75c.62 0 1.12-.5 1.12-1.12V11.25a9 9 0 00-9-9z',
+  events:
+    'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5',
+  settings:
+    'M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75',
+};
+
 export interface NavLink {
   path: string;
   label: string;
+  icon: string;
 }
 
 @Component({
@@ -48,7 +60,6 @@ export class AppLayout {
   protected readonly showForgotPassword = signal(false);
   protected readonly resetToken = signal<string | null>(null);
   protected readonly loginNotice = signal<string | null>(null);
-  protected readonly menuOpen = signal(false);
 
   protected readonly userName = computed(() => {
     if (!this.isLoggedIn()) {
@@ -67,6 +78,7 @@ export class AppLayout {
       .map((r) => ({
         path: r.path as string,
         label: typeof r.title === 'string' ? r.title : this.toLabel(r.path as string),
+        icon: navIcons[r.path as string] ?? '',
       })),
   );
 
@@ -117,16 +129,7 @@ export class AppLayout {
 
   protected logout(): void {
     this.tokenService.clearToken();
-    this.closeMenu();
     this.router.navigateByUrl('/');
-  }
-
-  protected toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
-  }
-
-  protected closeMenu(): void {
-    this.menuOpen.set(false);
   }
 
   // Removes the token from the address bar and the history.
