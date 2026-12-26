@@ -17,7 +17,7 @@ test.describe('Auth: register → login', () => {
 
   test('visar felmeddelande för okänd e-post', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Get Started' }).first().click();
+    await page.getByRole('button', { name: 'Log in' }).first().click();
 
     const dialog = page.getByRole('dialog', { name: 'Log in' });
     await dialog.locator('#login-email').fill('okand@example.com');
@@ -35,7 +35,7 @@ test.describe('Auth: felfall & validering', () => {
     await logout(page);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Get Started' }).first().click();
+    await page.getByRole('button', { name: 'Log in' }).first().click();
 
     const dialog = page.getByRole('dialog', { name: 'Log in' });
     await dialog.locator('#login-email').fill(user.email);
@@ -51,8 +51,7 @@ test.describe('Auth: felfall & validering', () => {
     await logout(page);
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Get Started' }).first().click();
-    await page.getByRole('button', { name: 'Create one' }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Create account' });
     await dialog.locator('#register-name').fill('E2E User');
@@ -65,8 +64,7 @@ test.describe('Auth: felfall & validering', () => {
 
   test('visar valideringsfel vid tom registrering', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Get Started' }).first().click();
-    await page.getByRole('button', { name: 'Create one' }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Create account' });
     await dialog.getByRole('button', { name: 'Create account', exact: true }).click();
@@ -78,8 +76,7 @@ test.describe('Auth: felfall & validering', () => {
 
   test('visar valideringsfel för för kort lösenord', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Get Started' }).first().click();
-    await page.getByRole('button', { name: 'Create one' }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Create account' });
     await dialog.locator('#register-name').fill('E2E User');

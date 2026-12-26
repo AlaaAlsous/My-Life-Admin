@@ -18,7 +18,6 @@ export function uniqueUser(prefix = 'e2e'): TestUser {
 export async function register(page: Page, user: TestUser): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get Started' }).first().click();
-  await page.getByRole('button', { name: 'Create one' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Create account' });
   await dialog.locator('#register-name').fill(user.name);
@@ -32,7 +31,7 @@ export async function register(page: Page, user: TestUser): Promise<void> {
 
 export async function login(page: Page, user: TestUser): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get Started' }).first().click();
+  await page.getByRole('button', { name: 'Log in' }).first().click();
 
   const dialog = page.getByRole('dialog', { name: 'Log in' });
   await dialog.locator('#login-email').fill(user.email);

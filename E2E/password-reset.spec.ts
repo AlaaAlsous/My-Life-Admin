@@ -5,9 +5,9 @@ import { logFile } from './test-server';
 
 const newPassword = 'NyttLosen456!';
 
-async function requestLink(page: Page, email: string, opener = 'Get Started'): Promise<void> {
+async function requestLink(page: Page, email: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: opener }).first().click();
+  await page.getByRole('button', { name: 'Log in' }).first().click();
   await page.getByRole('button', { name: 'Forgot password?' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Reset password' });
@@ -90,6 +90,6 @@ test.describe('Glömt lösenord', () => {
   });
 
   test('ger samma svar för okänd e-post', async ({ page }) => {
-    await requestLink(page, uniqueUser('okand').email, 'Log in');
+    await requestLink(page, uniqueUser('okand').email);
   });
 });
