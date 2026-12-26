@@ -1,32 +1,12 @@
 import { test, expect } from './fixtures';
 import { uniqueUser, register } from './auth.helpers';
-
-function expiryInCurrentMonth(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth(); 
-  const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
-  const day = Math.min(now.getDate() + 7, lastDayOfMonth);
-  const date = new Date(year, month, day, 12, 0, 0, 0);
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+import { uploadDocument, dateInDays } from './documents.helpers';
 
 test.describe('Calendar', () => {
   test('visar ett dokuments utgångsdatum i kalendern', async ({ page }) => {
     await register(page, uniqueUser('cal'));
-    await page.goto('/documents');
-
     const title = `Insurance ${Date.now()}`;
-    await page.locator('#doc-title').fill(title);
-    await page.locator('#doc-expiry').fill(expiryInCurrentMonth());
-    await page.locator('#doc-file').setInputFiles({
-      name: 'policy.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4', 'utf-8'),
-    });
-    await page.getByRole('button', { name: 'Upload', exact: true }).click();
-    await expect(page.getByText(title)).toBeVisible();
+    await uploadDocument(page, { title, expiry: dateInDays(7) });
 
     await page.goto('/events');
     // Händelsen skapas automatiskt med titeln "<titel>".
