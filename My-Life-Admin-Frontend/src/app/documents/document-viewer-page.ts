@@ -44,6 +44,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
 
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
+  protected readonly saved = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly title = signal('');
   protected readonly category = signal('');
@@ -106,6 +107,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
     this.description.set(document.description ?? '');
     this.expiry.set(toDateInput(document.expiryDate));
     this.saveError.set(null);
+    this.saved.set(false);
     this.editing.set(true);
   }
 
@@ -142,6 +144,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
         next: (updated) => {
           this.saving.set(false);
           this.document.set(updated);
+          this.saved.set(true);
           this.editing.set(false);
           this.loadReminder(id);
         },

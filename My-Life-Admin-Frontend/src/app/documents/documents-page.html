@@ -46,8 +46,8 @@
       (action)="openAddDialog()"
     />
   } @else {
-    <div class="grid gap-3 sm:grid-cols-[1fr_14rem]">
-      <div>
+    <div class="grid gap-3 grid-cols-2 sm:grid-cols-[1fr_12rem_12rem]">
+      <div class="max-sm:col-span-2">
         <label for="document-search" class="sr-only">Search documents</label>
         <input
           id="document-search"
@@ -72,6 +72,19 @@
           }
         </select>
       </div>
+      <div>
+        <label for="document-sort" class="sr-only">Sort documents</label>
+        <select
+          id="document-sort"
+          class="field"
+          [value]="sortBy()"
+          (change)="sortBy.set($any($event.target).value)"
+        >
+          <option value="added">Newest first</option>
+          <option value="expiry">Expires first</option>
+          <option value="title">A to Z</option>
+        </select>
+      </div>
     </div>
 
     @if (filteredDocuments().length === 0) {
@@ -89,25 +102,34 @@
           <li class="flex items-center justify-between gap-4 py-3">
             <a
               [routerLink]="['/documents', document.id]"
-              class="group flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              class="group flex min-w-0 flex-1 items-center gap-4"
             >
-              <span class="min-w-0">
-                <span class="block font-medium wrap-anywhere text-plum group-hover:text-primary">{{
-                  document.title
-                }}</span>
-                <span class="block truncate text-label text-text-muted" [title]="document.fileName">
-                  @if (document.category) {
-                    {{ document.category }} ·
-                  }
-                  {{ document.fileName }}
+              <app-file-tile [fileName]="document.fileName" class="shrink-0" />
+              <span
+                class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              >
+                <span class="min-w-0">
+                  <span
+                    class="block font-medium wrap-anywhere text-plum group-hover:text-primary"
+                    >{{ document.title }}</span
+                  >
+                  <span
+                    class="block truncate text-label text-text-muted"
+                    [title]="document.fileName"
+                  >
+                    @if (document.category) {
+                      {{ document.category }} ·
+                    }
+                    {{ document.fileName }}
+                  </span>
                 </span>
+                @if (document.expiryDate; as expiryDate) {
+                  <app-due-badge
+                    [date]="expiryDate"
+                    [title]="'Expires ' + (expiryDate | date: 'mediumDate')"
+                  />
+                }
               </span>
-              @if (document.expiryDate; as expiryDate) {
-                <app-due-badge
-                  [date]="expiryDate"
-                  [title]="'Expires ' + (expiryDate | date: 'mediumDate')"
-                />
-              }
             </a>
             <div class="flex shrink-0 gap-2 max-sm:hidden">
               <button
