@@ -126,6 +126,43 @@ describe('DocumentViewerPage', () => {
     expect(el.textContent).toContain('New passport');
   });
 
+  it('adds a reminder on the document page', async () => {
+    const { fixture, http, el } = setup();
+    http.expectOne(`${documentsUrl}1`).flush(documentDto);
+    http.expectOne(`${documentsUrl}1/file`).flush(new Blob(['img']));
+    http
+      .expectOne('http://localhost:5076/api/events/')
+      .flush([{ id: 4, documentId: 1, eventDate: documentDto.expiryDate }]);
+    http.expectOne('http://localhost:5076/api/reminders/').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const select = el.querySelector<HTMLSelectElement>('#reminder-4')!;
+    select.selectedIndex = 2;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    buttonByText(el, 'Add reminder').click();
+
+    const request = http.expectOne('http://localhost:5076/api/reminders/');
+    expect(request.request.body.eventId).toBe(4);
+    request.flush({ id: 6, eventId: 4, reminderDate: '2029-12-25T00:00:00Z', status: 0 });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('We email you on');
+    expect(buttonByText(el, 'Update reminder')).toBeTruthy();
+  });
+
+  it('explains what to do when the date is missing in the calendar', async () => {
+    const { fixture, http, el } = setup();
+    http.expectOne(`${documentsUrl}1`).flush(documentDto);
+    http.expectOne('http://localhost:5076/api/events/').flush([]);
+    http.expectOne('http://localhost:5076/api/reminders/').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('This date is not in your calendar.');
+  });
+
   it('asks for confirmation before deleting the document', async () => {
     const { fixture, http, el } = setup();
     const confirmation = TestBed.inject(ConfirmationService);

@@ -2,21 +2,31 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { EventService } from '../events/event.service';
+import { ReminderPanel } from '../events/reminder-panel';
+import { ReminderService } from '../events/reminder.service';
 import { DocumentDto } from '../models/document.dto';
+import { EventDto } from '../models/event.dto';
+import { ReminderDto } from '../models/reminder.dto';
 import { ConfirmationService } from '../shared/confirmation/confirmation.service';
+import { fromDateInput, toDateInput } from '../shared/dates/dates';
+import { DueBadge } from '../shared/dates/due-badge';
 import { ErrorState } from '../shared/states/error-state';
 import { LoadingState } from '../shared/states/loading-state';
 import { DocumentService } from './document.service';
 
 @Component({
   selector: 'app-document-viewer-page',
-  imports: [DatePipe, RouterLink, ErrorState, LoadingState],
+  imports: [DatePipe, DueBadge, RouterLink, ErrorState, LoadingState, ReminderPanel],
   templateUrl: './document-viewer-page.html',
 })
 export class DocumentViewerPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly documentService = inject(DocumentService);
+  private readonly eventService = inject(EventService);
+  private readonly reminderService = inject(ReminderService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -27,13 +37,19 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
   protected readonly previewUrl = signal<string | null>(null);
   protected readonly previewLoading = signal(false);
 
+  protected readonly event = signal<EventDto | null>(null);
+  protected readonly reminder = signal<ReminderDto | undefined>(undefined);
+  protected readonly reminderLoading = signal(false);
+  protected readonly reminderFailed = signal(false);
+
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly title = signal('');
   protected readonly category = signal('');
   protected readonly description = signal('');
-  protected readonly expiryLocal = signal('');
+  protected readonly expiry = signal('');
+  protected readonly actionError = signal<string | null>(null);
 
   protected readonly isPdf = computed(
     () => this.document()?.fileName.toLowerCase().endsWith('.pdf') ?? false,
@@ -69,6 +85,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
         this.document.set(document);
         this.loading.set(false);
         this.loadPreview(id);
+        this.loadReminder(id);
       },
       error: () => {
         this.loading.set(false);
@@ -87,7 +104,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
     this.title.set(document.title);
     this.category.set(document.category ?? '');
     this.description.set(document.description ?? '');
-    this.expiryLocal.set(document.expiryDate ? this.toLocalInput(document.expiryDate) : '');
+    this.expiry.set(toDateInput(document.expiryDate));
     this.saveError.set(null);
     this.editing.set(true);
   }
@@ -119,13 +136,14 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
         title,
         category: this.category().trim() || null,
         description: this.description().trim() || null,
-        expiryDate: this.expiryIso() || null,
+        expiryDate: fromDateInput(this.expiry(), this.document()?.expiryDate),
       })
       .subscribe({
         next: (updated) => {
           this.saving.set(false);
           this.document.set(updated);
           this.editing.set(false);
+          this.loadReminder(id);
         },
         error: () => {
           this.saving.set(false);
@@ -154,6 +172,7 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
       onConfirm: () => {
         this.documentService.delete(id).subscribe({
           next: () => this.router.navigateByUrl('/documents'),
+          error: () => this.actionError.set('Could not delete the document. Please try again.'),
         });
       },
     });
@@ -177,6 +196,27 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
 
     this.documentService.downloadFile(id).subscribe({
       next: (blob) => this.saveBlob(blob, document.fileName),
+      error: () => this.actionError.set('Download failed. Please try again.'),
+    });
+  }
+
+  protected loadReminder(id: number): void {
+    this.reminderFailed.set(false);
+    this.reminderLoading.set(true);
+
+    forkJoin([this.eventService.getAll(), this.reminderService.getAll()]).subscribe({
+      next: ([events, reminders]) => {
+        this.reminderLoading.set(false);
+        const event = events.find((candidate) => candidate.documentId === id) ?? null;
+        this.event.set(event);
+        this.reminder.set(
+          event ? reminders.find((candidate) => candidate.eventId === event.id) : undefined,
+        );
+      },
+      error: () => {
+        this.reminderLoading.set(false);
+        this.reminderFailed.set(true);
+      },
     });
   }
 
@@ -214,32 +254,5 @@ export class DocumentViewerPage implements OnInit, OnDestroy {
   private documentId(): number | null {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     return Number.isInteger(id) && id > 0 ? id : null;
-  }
-
-  private expiryIso(): string {
-    const value = this.expiryLocal().trim();
-
-    if (!value) {
-      return '';
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
-    return date.toISOString();
-  }
-
-  private toLocalInput(value: string): string {
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 }
