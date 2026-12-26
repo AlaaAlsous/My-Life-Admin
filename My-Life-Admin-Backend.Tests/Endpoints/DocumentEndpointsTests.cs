@@ -249,7 +249,7 @@ public class DocumentEndpointsTests
         Assert.IsType<Ok<DocumentResponse>>(result);
         Assert.Equal("New title", changes?.Title);
         Assert.Equal("Travel", changes?.Category);
-        Assert.Equal(new DateTime(2031, 1, 1), changes?.ExpiryDate);
+        Assert.Equal(new DateTime(2031, 1, 1, 12, 0, 0, DateTimeKind.Utc), changes?.ExpiryDate);
     }
 
     [Fact]
