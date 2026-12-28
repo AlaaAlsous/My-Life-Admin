@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   ElementRef,
@@ -99,9 +100,12 @@ export class ChatWidget implements OnInit, OnDestroy {
         this.input.set('');
         this.sending.set(false);
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.sending.set(false);
-        this.error.set('The AI assistant is unavailable right now. Please try again later.');
+        this.error.set(
+          (err.status === 429 && err.error?.error) ||
+            'The AI assistant is unavailable right now. Please try again later.',
+        );
       },
     });
   }

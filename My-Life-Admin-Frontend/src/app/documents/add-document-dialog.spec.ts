@@ -202,6 +202,38 @@ describe('AddDocumentDialog', () => {
     expect(s.closed).toHaveBeenCalled();
   });
 
+  it('tells why the AI did not help when a limit is reached', () => {
+    const s = setup();
+    s.upload();
+    s.http.expectOne(`${url}1/analyze`).flush({
+      title: 'First line',
+      category: null,
+      description: null,
+      expiryDate: null,
+      notice: 'You have used your 10 AI requests for today.',
+    });
+    s.fixture.detectChanges();
+
+    expect(s.el.textContent).toContain('You have used your 10 AI requests for today.');
+    expect(s.el.textContent).toContain('We filled in what we could without AI.');
+    expect(s.value('#doc-title')).toBe('First line');
+  });
+
+  it('shows why the upload was refused when the storage is full', () => {
+    const s = setup();
+    s.choose(new File(['x'], 'policy.pdf'));
+    s.http
+      .expectOne(url)
+      .flush(
+        { error: 'You can store 50 MB in total.' },
+        { status: 413, statusText: 'Payload Too Large' },
+      );
+    s.fixture.detectChanges();
+
+    expect(s.el.textContent).toContain('You can store 50 MB in total.');
+    expect(s.el.querySelector('#doc-file')).toBeTruthy();
+  });
+
   it('refuses a file that is too large and allows another try after a failed upload', () => {
     const s = setup();
     const large = new File(['x'], 'large.pdf');
