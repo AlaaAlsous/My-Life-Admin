@@ -1,4 +1,5 @@
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -18,6 +19,7 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
 {
     private readonly ResponsesClient? _responsesClient;
     private readonly string _deployment;
+    private readonly IAiQuota _aiQuota;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -48,14 +50,20 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
 
     private const int MaxExtractedTextLength = 4000;
 
-    protected DocumentAnalyzer(IOptions<AiOptions> aiOptions)
+    protected DocumentAnalyzer(IOptions<AiOptions> aiOptions, IAiQuota aiQuota)
     {
+        _aiQuota = aiQuota;
         var ai = aiOptions.Value;
         _deployment = ai.Deployment ?? string.Empty;
 
         if (ai.IsConfigured && Uri.TryCreate(ai.Endpoint, UriKind.Absolute, out var aiEndpoint))
         {
-            var responsesOptions = new ResponsesClientOptions { Endpoint = aiEndpoint };
+            var responsesOptions = new ResponsesClientOptions
+            {
+                Endpoint = aiEndpoint,
+                // Every retry would use up the daily quota of the AI service without being counted.
+                RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
+            };
             _responsesClient = new ResponsesClient(new ApiKeyCredential(ai.ApiKey!), responsesOptions);
         }
     }
@@ -64,6 +72,7 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
         byte[] bytes, string fileName, CancellationToken cancellationToken);
 
     public async Task<DocumentAnalysisResult> AnalyzeAsync(
+        int userId,
         Stream fileStream,
         string fileName,
         string contentType,
@@ -92,8 +101,16 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
 
         if (_responsesClient != null)
         {
-            var extracted = await TryExtractWithAiAsync(text, cancellationToken);
-            result = extracted ?? HeuristicExtraction(text, fileName);
+            try
+            {
+                await _aiQuota.TakeAsync(userId, cancellationToken);
+                var extracted = await TryExtractWithAiAsync(text, cancellationToken);
+                result = extracted ?? HeuristicExtraction(text, fileName);
+            }
+            catch (AiLimitException ex)
+            {
+                result = HeuristicExtraction(text, fileName) with { Notice = ex.Message };
+            }
         }
         else
         {
@@ -129,6 +146,10 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
         try
         {
             response = await _responsesClient!.CreateResponseAsync(options, cancellationToken);
+        }
+        catch (ClientResultException ex) when (ex.Status == StatusCodes.Status429TooManyRequests)
+        {
+            throw new AiLimitException(AiLimitException.ProviderBusyMessage, ex);
         }
         catch (Exception ex) when (
             ex is ClientResultException or HttpRequestException ||
@@ -219,7 +240,7 @@ public abstract class DocumentAnalyzer : IDocumentAnalyzer
 
     private static DateTime? FindExpiryDate(string text)
     {
-        foreach (Match match in Regex.Matches(text, @"(20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])"))
+        foreach (Match match in Regex.Matches(text, @"(?<!\d)20\d{2}[-/.](1[0-2]|0?[1-9])[-/.](3[01]|[12]\d|0?[1-9])(?!\d)"))
         {
             if (DateTime.TryParse(match.Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {

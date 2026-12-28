@@ -27,6 +27,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Reminder> Reminders => Set<Reminder>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+    public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -98,6 +99,12 @@ public class ApplicationDbContext : DbContext
             .WithOne(u => u.Settings)
             .HasForeignKey<UserSettings>(s => s.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<AiUsage>(a =>
+        {
+            a.HasKey(x => new { x.Day, x.UserId });
+            a.Property(x => x.UserId).ValueGeneratedNever();
+        });
 
         modelBuilder.Entity<ChatMessage>(c =>
         {

@@ -118,6 +118,27 @@ describe('ChatWidget', () => {
     await fixture.whenStable();
   });
 
+  it.each([
+    [429, { error: 'Try again tomorrow.' }, 'Try again tomorrow.'],
+    [429, null, 'The AI assistant is unavailable right now.'],
+    [502, { error: 'Bad gateway' }, 'The AI assistant is unavailable right now.'],
+  ])('shows a clear message for status %i and keeps the question', async (status, body, text) => {
+    const { fixture, http, el } = await setup('/dashboard');
+    buttonByLabel(el, 'Open AI chat').click();
+    fixture.detectChanges();
+
+    const input = el.querySelector<HTMLInputElement>('#chat-input')!;
+    input.value = 'Hello';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    buttonByText(el, 'Send').click();
+    http.expectOne(chatUrl).flush(body, { status, statusText: 'Error' });
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain(text);
+    expect(el.querySelector<HTMLInputElement>('#chat-input')!.value).toBe('Hello');
+  });
+
   it('loads and shows the saved document history', async () => {
     const { fixture, http, el } = await setup('/documents/7');
 

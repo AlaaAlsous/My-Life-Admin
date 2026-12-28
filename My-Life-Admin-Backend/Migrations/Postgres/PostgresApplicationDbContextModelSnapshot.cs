@@ -22,6 +22,22 @@ namespace MyLife_Admin.Migrations.Postgres
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("My_Life_Admin.Models.AiUsage", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Requests")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Day", "UserId");
+
+                    b.ToTable("AiUsage");
+                });
+
             modelBuilder.Entity("My_Life_Admin.Models.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -90,6 +106,9 @@ namespace MyLife_Admin.Migrations.Postgres
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Title")
                         .IsRequired()

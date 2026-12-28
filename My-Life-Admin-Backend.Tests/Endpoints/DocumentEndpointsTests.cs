@@ -158,6 +158,21 @@ public class DocumentEndpointsTests
     }
 
     [Fact]
+    public async Task Create_StorageFull_Returns413WithReason()
+    {
+        _serviceMock
+            .Setup(s => s.CreateAsync(It.IsAny<Document>(), It.IsAny<Stream>()))
+            .ThrowsAsync(new StorageLimitException(50));
+        var form = new CreateDocumentForm { Title = "Passport", File = File("passport.pdf") };
+
+        var result = await DocumentEndpoints.CreateAsync(form, _user, _serviceMock.Object);
+
+        var json = Assert.IsType<JsonHttpResult<ErrorResponse>>(result);
+        Assert.Equal(413, json.StatusCode);
+        Assert.Contains("50 MB", json.Value?.Error);
+    }
+
+    [Fact]
     public async Task Create_MissingFile_ReturnsBadRequest()
     {
         var form = new CreateDocumentForm { Title = "Passport", File = null };

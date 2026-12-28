@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, Observable, of, Subscription, switchMap } from 'rxjs';
@@ -42,6 +43,7 @@ export class AddDocumentDialog {
   protected readonly uploaded = signal<DocumentDto | null>(null);
   protected readonly analyzing = signal(false);
   protected readonly filledIn = signal(false);
+  protected readonly notice = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -213,9 +215,12 @@ export class AddDocumentDialog {
           this.uploaded.set(document);
           this.analyze(document.id);
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.uploading.set(false);
-          this.error.set('Upload failed. Check that the file is a PDF or an image and try again.');
+          this.error.set(
+            (err.status === 413 && err.error?.error) ||
+              'Upload failed. Check that the file is a PDF or an image and try again.',
+          );
         },
       });
   }
@@ -229,6 +234,7 @@ export class AddDocumentDialog {
       .subscribe({
         next: (result) => {
           this.analyzing.set(false);
+          this.notice.set(result.notice ?? null);
           this.fillIn(result);
         },
         error: () => this.analyzing.set(false),

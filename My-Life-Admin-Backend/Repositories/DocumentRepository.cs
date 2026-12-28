@@ -89,6 +89,13 @@ public class DocumentRepository : IDocumentRepository
             .ToListAsync();
     }
 
+    public async Task<long> GetStoredBytesAsync(int userId)
+    {
+        return await _context.Documents
+            .Where(d => d.UserId == userId)
+            .SumAsync(d => d.FileSize ?? 0);
+    }
+
     public async Task<IEnumerable<Document>> GetExpiringWithinAsync(int userId, int days)
     {
         var today = DateTime.UtcNow;

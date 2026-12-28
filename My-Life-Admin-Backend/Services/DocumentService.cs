@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using My_Life_Admin.Models;
+using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Storage;
 
@@ -10,17 +12,23 @@ public class DocumentService : IDocumentService
     private readonly IFileStorage _fileStorage;
     private readonly IDocumentEventSynchronizer _eventSynchronizer;
     private readonly IReminderRepository _reminderRepository;
+    private readonly UploadLock _uploadLock;
+    private readonly int _maxMegabytesPerUser;
 
     public DocumentService(
         IDocumentRepository documentRepository,
         IFileStorage fileStorage,
         IDocumentEventSynchronizer eventSynchronizer,
-        IReminderRepository reminderRepository)
+        IReminderRepository reminderRepository,
+        UploadLock uploadLock,
+        IOptions<FileStorageOptions> storageOptions)
     {
         _documentRepository = documentRepository;
         _fileStorage = fileStorage;
         _eventSynchronizer = eventSynchronizer;
         _reminderRepository = reminderRepository;
+        _uploadLock = uploadLock;
+        _maxMegabytesPerUser = storageOptions.Value.MaxMegabytesPerUser;
     }
 
     public async Task<Document?> GetByIdAsync(int id, int userId)
@@ -45,6 +53,17 @@ public class DocumentService : IDocumentService
 
     public async Task<Document> CreateAsync(Document document, Stream content)
     {
+        using var _ = await _uploadLock.AcquireAsync(document.UserId);
+
+        var size = content.Length;
+        var storedBytes = await _documentRepository.GetStoredBytesAsync(document.UserId);
+
+        if (storedBytes + size > _maxMegabytesPerUser * 1024L * 1024L)
+        {
+            throw new StorageLimitException(_maxMegabytesPerUser);
+        }
+
+        document.FileSize = size;
         var extension = Path.GetExtension(document.FileName);
         document.FilePath = await _fileStorage.SaveAsync(content, extension);
 

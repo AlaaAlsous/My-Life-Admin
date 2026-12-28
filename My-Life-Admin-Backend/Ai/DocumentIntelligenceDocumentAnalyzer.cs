@@ -12,8 +12,9 @@ public sealed class DocumentIntelligenceDocumentAnalyzer : DocumentAnalyzer
 
     public DocumentIntelligenceDocumentAnalyzer(
         IOptions<DocumentIntelligenceOptions> diOptions,
-        IOptions<AiOptions> aiOptions)
-        : base(aiOptions)
+        IOptions<AiOptions> aiOptions,
+        IAiQuota aiQuota)
+        : base(aiOptions, aiQuota)
     {
         var di = diOptions.Value;
 

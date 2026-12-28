@@ -129,9 +129,19 @@ public static class DocumentEndpoints
         };
 
         await using var content = form.File!.OpenReadStream();
-        var created = await documentService.CreateAsync(document, content);
 
-        return TypedResults.Created($"/api/documents/{created.Id}", ToResponse(created));
+        try
+        {
+            var created = await documentService.CreateAsync(document, content);
+
+            return TypedResults.Created($"/api/documents/{created.Id}", ToResponse(created));
+        }
+        catch (StorageLimitException ex)
+        {
+            return TypedResults.Json(
+                new ErrorResponse(ex.Message),
+                statusCode: StatusCodes.Status413PayloadTooLarge);
+        }
     }
 
     public static async Task<IResult> UpdateAsync(
@@ -224,7 +234,7 @@ public static class DocumentEndpoints
         {
             await using var content = file.Content;
             var result = await documentAnalyzer.AnalyzeAsync(
-                content, file.Document.FileName, contentType, cancellationToken);
+                userId, content, file.Document.FileName, contentType, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(result.ExtractedText))
             {
@@ -235,7 +245,8 @@ public static class DocumentEndpoints
                 result.Title,
                 result.Category,
                 result.ExpiryDate,
-                result.Description));
+                result.Description,
+                result.Notice));
         }
         catch (AiServiceException)
         {

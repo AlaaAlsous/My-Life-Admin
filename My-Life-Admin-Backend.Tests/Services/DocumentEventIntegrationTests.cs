@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
+using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
 using My_Life_Admin.Storage;
@@ -39,7 +40,9 @@ public class DocumentEventIntegrationTests : IDisposable
             new DocumentRepository(_db),
             storage.Object,
             new DocumentEventSynchronizer(new EventRepository(_db), new ReminderRepository(_db)),
-            new ReminderRepository(_db));
+            new ReminderRepository(_db),
+            new UploadLock(),
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions()));
     }
 
     public void Dispose()

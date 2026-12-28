@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -105,6 +106,12 @@ public sealed class AzureOpenAiChatClient : IAiChatClient
                     "Azure OpenAI responses request returned {StatusCode}: {Body}",
                     (int)response.StatusCode,
                     errorBody);
+
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    throw new AiLimitException(AiLimitException.ProviderBusyMessage);
+                }
+
                 throw new AiServiceException($"The AI service returned {(int)response.StatusCode}.", null);
             }
 

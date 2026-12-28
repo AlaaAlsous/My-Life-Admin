@@ -1,5 +1,6 @@
 using Moq;
 using My_Life_Admin.Models;
+using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
 using My_Life_Admin.Storage;
@@ -26,7 +27,9 @@ public class DocumentServiceTests
             _repositoryMock.Object,
             _fileStorageMock.Object,
             _synchronizerMock.Object,
-            _reminderRepositoryMock.Object);
+            _reminderRepositoryMock.Object,
+            new UploadLock(),
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { MaxMegabytesPerUser = 1 }));
     }
 
     [Fact]
@@ -124,6 +127,32 @@ public class DocumentServiceTests
         _repositoryMock.Verify(
             r => r.SaveChangesAsync(),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_FileFitsExactly_SavesDocumentWithFileSize()
+    {
+        var document = new Document { UserId = UserId, Title = "Passport", FileName = "passport.pdf" };
+        using var content = new MemoryStream([1, 2, 3]);
+        _repositoryMock.Setup(r => r.GetStoredBytesAsync(UserId)).ReturnsAsync(1024 * 1024 - 3);
+
+        await _service.CreateAsync(document, content);
+
+        Assert.Equal(3, document.FileSize);
+        _repositoryMock.Verify(r => r.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_StorageFull_ThrowsWithoutStoringFile()
+    {
+        var document = new Document { UserId = UserId, Title = "Passport", FileName = "passport.pdf" };
+        using var content = new MemoryStream([1, 2, 3]);
+        _repositoryMock.Setup(r => r.GetStoredBytesAsync(UserId)).ReturnsAsync(1024 * 1024 - 2);
+
+        await Assert.ThrowsAsync<StorageLimitException>(() => _service.CreateAsync(document, content));
+
+        _fileStorageMock.VerifyNoOtherCalls();
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Document>()), Times.Never);
     }
 
     [Fact]

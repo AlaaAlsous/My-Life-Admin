@@ -28,4 +28,5 @@ export interface DocumentAnalysisDto {
   category: string | null;
   expiryDate: string | null;
   description: string | null;
+  notice?: string | null;
 }
