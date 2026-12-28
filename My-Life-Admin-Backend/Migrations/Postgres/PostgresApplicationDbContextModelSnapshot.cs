@@ -38,6 +38,36 @@ namespace MyLife_Admin.Migrations.Postgres
                     b.ToTable("AiUsage");
                 });
 
+            modelBuilder.Entity("My_Life_Admin.Models.AppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("AiPaused")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("AiPerUser")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AiTotal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Registration")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<long>("StoragePerUserBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("StorageTotalBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppSettings");
+                });
+
             modelBuilder.Entity("My_Life_Admin.Models.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -169,6 +199,38 @@ namespace MyLife_Admin.Migrations.Postgres
                     b.HasIndex("UserId");
 
                     b.ToTable("Events");
+                });
+
+            modelBuilder.Entity("My_Life_Admin.Models.Invite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("Invites");
                 });
 
             modelBuilder.Entity("My_Life_Admin.Models.Reminder", b =>

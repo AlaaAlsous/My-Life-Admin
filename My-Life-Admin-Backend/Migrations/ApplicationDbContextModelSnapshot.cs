@@ -38,6 +38,36 @@ namespace MyLife_Admin.Migrations
                     b.ToTable("AiUsage");
                 });
 
+            modelBuilder.Entity("My_Life_Admin.Models.AppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AiPaused")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("AiPerUser")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AiTotal")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Registration")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<long>("StoragePerUserBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("StorageTotalBytes")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppSettings");
+                });
+
             modelBuilder.Entity("My_Life_Admin.Models.ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -169,6 +199,38 @@ namespace MyLife_Admin.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Events");
+                });
+
+            modelBuilder.Entity("My_Life_Admin.Models.Invite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("Invites");
                 });
 
             modelBuilder.Entity("My_Life_Admin.Models.Reminder", b =>
