@@ -28,7 +28,7 @@ public class DocumentAnalysisEndpointsTests
             .Setup(s => s.SaveExtractedTextAsync(1, UserId, "PASSPORT TEXT"))
             .ReturnsAsync(Passport());
         _analyzerMock
-            .Setup(a => a.AnalyzeAsync(It.IsAny<Stream>(), "passport.pdf", "application/pdf", It.IsAny<CancellationToken>()))
+            .Setup(a => a.AnalyzeAsync(UserId, It.IsAny<Stream>(), "passport.pdf", "application/pdf", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new DocumentAnalysisResult("Passport", "ID", new DateTime(2030, 1, 1), "My passport", "PASSPORT TEXT"));
 
         var result = await DocumentEndpoints.AnalyzeAsync(
@@ -74,7 +74,7 @@ public class DocumentAnalysisEndpointsTests
             .Setup(s => s.OpenFileAsync(1, UserId))
             .ReturnsAsync(new DocumentFile(Passport(), new MemoryStream([1, 2, 3])));
         _analyzerMock
-            .Setup(a => a.AnalyzeAsync(It.IsAny<Stream>(), "passport.pdf", "application/pdf", It.IsAny<CancellationToken>()))
+            .Setup(a => a.AnalyzeAsync(UserId, It.IsAny<Stream>(), "passport.pdf", "application/pdf", It.IsAny<CancellationToken>()))
             .ThrowsAsync(new AiServiceException("The AI service could not be reached."));
 
         var result = await DocumentEndpoints.AnalyzeAsync(

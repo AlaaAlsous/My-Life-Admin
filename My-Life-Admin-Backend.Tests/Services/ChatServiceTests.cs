@@ -14,6 +14,7 @@ public class ChatServiceTests
     private readonly Mock<IEventRepository> _eventRepositoryMock = new();
     private readonly Mock<IReminderRepository> _reminderRepositoryMock = new();
     private readonly FakeAiChatClient _aiClient = new();
+    private readonly Mock<IAiQuota> _aiQuotaMock = new();
     private readonly AiOptions _aiOptions = new() { MaxHistoryMessages = 20 };
     private readonly ChatService _service;
 
@@ -29,6 +30,7 @@ public class ChatServiceTests
         _service = new ChatService(
             _repository,
             _aiClient,
+            _aiQuotaMock.Object,
             Microsoft.Extensions.Options.Options.Create(_aiOptions),
             _documentRepository,
             _eventRepositoryMock.Object,
@@ -218,6 +220,27 @@ public class ChatServiceTests
         Assert.Equal(0, _repository.SaveCount);
     }
 
+    [Fact]
+    public async Task SendAsync_ValidMessage_CountsOneAiRequestForUser()
+    {
+        await _service.SendAsync(1, "Hello");
+
+        _aiQuotaMock.Verify(q => q.TakeAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SendAsync_LimitReached_ThrowsWithoutCallingAi()
+    {
+        _aiQuotaMock
+            .Setup(q => q.TakeAsync(1, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AiLimitException("limit"));
+
+        await Assert.ThrowsAsync<AiLimitException>(() => _service.SendAsync(1, "Hello", documentId: 7));
+
+        Assert.Null(_aiClient.LastConversation);
+        Assert.Empty(_repository.Messages);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -322,6 +345,9 @@ public class ChatServiceTests
 
         public Task<IEnumerable<Document>> GetExpiringWithinAsync(int userId, int days) =>
             Task.FromResult(Documents.Where(d => d.UserId == userId).AsEnumerable());
+
+        public Task<long> GetStoredBytesAsync(int userId) =>
+            Task.FromResult(Documents.Where(d => d.UserId == userId).Sum(d => d.FileSize ?? 0));
 
         public Task<Document?> GetByIdAsync(int id) =>
             Task.FromResult(Documents.FirstOrDefault(d => d.Id == id));

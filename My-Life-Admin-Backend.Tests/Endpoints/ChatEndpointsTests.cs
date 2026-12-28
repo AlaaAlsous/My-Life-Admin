@@ -79,6 +79,21 @@ public class ChatEndpointsTests
     }
 
     [Fact]
+    public async Task Send_LimitReached_Returns429WithReason()
+    {
+        _serviceMock
+            .Setup(s => s.SendAsync(UserId, "Hello", It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AiLimitException(AiLimitException.UserLimitMessage(10)));
+
+        var result = await ChatEndpoints.SendAsync(
+            new SendChatMessageDto { Message = "Hello" }, _user, _serviceMock.Object, CancellationToken.None);
+
+        var json = Assert.IsType<JsonHttpResult<ErrorResponse>>(result);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, json.StatusCode);
+        Assert.Equal(AiLimitException.UserLimitMessage(10), json.Value?.Error);
+    }
+
+    [Fact]
     public async Task Send_WithoutUserIdClaim_ReturnsUnauthorized()
     {
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
