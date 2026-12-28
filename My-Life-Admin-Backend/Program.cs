@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using My_Life_Admin.Admin;
 using My_Life_Admin.Ai;
 using My_Life_Admin.Data;
 using My_Life_Admin.Endpoints;
@@ -69,6 +70,10 @@ if (readsClientIpFromHeader)
 }
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IInviteRepository, InviteRepository>();
+builder.Services.AddScoped<IAppSettingsStore, AppSettingsStore>();
+builder.Services.AddScoped<AdminService>();
+builder.Services.AddHostedService<AdminApi>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IChatMessageRepository, ChatMessageRepository>();

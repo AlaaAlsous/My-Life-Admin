@@ -1,5 +1,4 @@
-using Microsoft.Extensions.Options;
-using My_Life_Admin.Options;
+using My_Life_Admin.Models;
 using My_Life_Admin.Services;
 
 namespace My_Life_Admin.Endpoints;
@@ -18,8 +17,13 @@ public static class AuthEndpoints
         return app;
     }
 
-    public static IResult GetRegistrationInfo(IOptions<RegistrationOptions> options) =>
-        TypedResults.Ok(new RegistrationInfoResponse(options.Value.CodeRequired));
+    public static async Task<IResult> GetRegistrationInfo(IAppSettingsStore settingsStore)
+    {
+        var mode = (await settingsStore.GetAsync()).Registration;
+        return TypedResults.Ok(new RegistrationInfoResponse(
+            CodeRequired: mode == RegistrationMode.Code,
+            Closed: mode == RegistrationMode.Closed));
+    }
 
     // Answers the same whether or not the account exists.
     public static async Task<IResult> ForgotPasswordAsync(

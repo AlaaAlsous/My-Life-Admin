@@ -8,7 +8,7 @@ public sealed record RegisterRequest(string Name, string Email, string Password,
 
 public sealed record RegisterResponse(int Id, string Name, string Email);
 
-public sealed record RegistrationInfoResponse(bool CodeRequired);
+public sealed record RegistrationInfoResponse(bool CodeRequired, bool Closed);
 
 public sealed record ForgotPasswordRequest(string? Email);
 
