@@ -21,6 +21,7 @@ export class RegisterModal {
 
   protected readonly submitting = signal(false);
   protected readonly codeRequired = signal(false);
+  protected readonly registrationClosed = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -32,10 +33,13 @@ export class RegisterModal {
 
   constructor() {
     this.registerService
-      .isCodeRequired()
+      .getInfo()
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: (required) => this.showCodeField(required),
+        next: (info) => {
+          this.registrationClosed.set(info.closed);
+          this.showCodeField(info.codeRequired);
+        },
         error: () => this.showCodeField(false),
       });
   }

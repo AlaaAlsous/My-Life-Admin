@@ -8,7 +8,7 @@ const registerUrl = 'http://localhost:5076/api/auth/register';
 const infoUrl = 'http://localhost:5076/api/auth/registration';
 const loginUrl = 'http://localhost:5076/api/auth/login';
 
-async function setup(codeRequired = false) {
+async function setup(codeRequired = false, closed = false) {
   localStorage.clear();
   await TestBed.configureTestingModule({
     imports: [RegisterModal],
@@ -20,7 +20,7 @@ async function setup(codeRequired = false) {
   const el = fixture.nativeElement as HTMLElement;
   const http = TestBed.inject(HttpTestingController);
 
-  http.expectOne(infoUrl).flush({ codeRequired });
+  http.expectOne(infoUrl).flush({ codeRequired, closed });
   fixture.detectChanges();
 
   const setValue = (selector: string, value: string) => {
@@ -117,6 +117,14 @@ describe('RegisterModal', () => {
       password: 'secret123',
       code: 'family',
     });
+  });
+
+  it('shows a message instead of the form when new accounts are closed', async () => {
+    const { el } = await setup(false, true);
+
+    expect(el.textContent).toContain('New accounts are closed right now.');
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('Log in');
   });
 
   it('asks the user to wait after too many attempts', async () => {
