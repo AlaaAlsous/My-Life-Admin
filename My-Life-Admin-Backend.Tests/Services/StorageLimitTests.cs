@@ -18,6 +18,7 @@ public sealed class StorageLimitTests : IDisposable
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"mylife-storage-{Guid.NewGuid():N}.db");
     private readonly Mock<IFileStorage> _storageMock = new();
     private readonly UploadLock _uploadLock = new();
+    private readonly FileStorageOptions _options = new() { MaxMegabytesPerUser = 2 };
     private readonly int _userId;
     private readonly int _otherUserId;
 
@@ -76,6 +77,52 @@ public sealed class StorageLimitTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_AppStorageFull_StopsEveryoneAndTellsWhy()
+    {
+        _options.MaxMegabytesTotal = 3;
+        Assert.True(await TryUploadAsync(_userId));
+        Assert.True(await TryUploadAsync(_userId));
+        Assert.True(await TryUploadAsync(_otherUserId));
+
+        await using var db = CreateContext();
+        var document = new Document { UserId = _otherUserId, Title = "Policy", FileName = "policy.pdf" };
+        var error = await Assert.ThrowsAsync<StorageLimitException>(
+            () => CreateService(db).CreateAsync(document, new MemoryStream(new byte[1])));
+
+        Assert.Equal(StorageLimitException.AppLimitMessage, error.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SimultaneousUploadsByDifferentUsers_NeverPassTheAppLimit()
+    {
+        _options.MaxMegabytesTotal = 3;
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            Task.Run(() => TryUploadAsync(i % 2 == 0 ? _userId : _otherUserId))));
+
+        Assert.Equal(3, results.Count(saved => saved));
+    }
+
+    [Fact]
+    public async Task CreateAsync_DefaultAppLimit_IsFiveGigabytes()
+    {
+        await using (var db = CreateContext())
+        {
+            db.Documents.Add(new Document
+            {
+                UserId = _otherUserId,
+                Title = "Large",
+                FileName = "large.pdf",
+                FileSize = 5119L * Megabyte
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True(await TryUploadAsync(_userId));
+        Assert.False(await TryUploadAsync(_userId));
+    }
+
+    [Fact]
     public async Task Backfill_OldDocuments_SavesSizeOnce()
     {
         _storageMock
@@ -118,7 +165,7 @@ public sealed class StorageLimitTests : IDisposable
         new DocumentEventSynchronizer(new EventRepository(db), new ReminderRepository(db)),
         new ReminderRepository(db),
         _uploadLock,
-        Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { MaxMegabytesPerUser = 2 }));
+        Microsoft.Extensions.Options.Options.Create(_options));
 
     private ApplicationDbContext CreateContext() => new(
         new DbContextOptionsBuilder<ApplicationDbContext>()

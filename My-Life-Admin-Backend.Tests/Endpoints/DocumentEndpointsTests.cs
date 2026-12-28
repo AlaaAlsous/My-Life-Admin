@@ -162,7 +162,7 @@ public class DocumentEndpointsTests
     {
         _serviceMock
             .Setup(s => s.CreateAsync(It.IsAny<Document>(), It.IsAny<Stream>()))
-            .ThrowsAsync(new StorageLimitException(50));
+            .ThrowsAsync(new StorageLimitException(StorageLimitException.UserLimitMessage(50)));
         var form = new CreateDocumentForm { Title = "Passport", File = File("passport.pdf") };
 
         var result = await DocumentEndpoints.CreateAsync(form, _user, _serviceMock.Object);
