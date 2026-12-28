@@ -346,8 +346,17 @@ Tabellerna skapas automatiskt när appen startar.
 | `Ai__DailyRequestsTotal`           | Nej   | AI-anrop per dag för hela appen (standard 45)                                                   |
 | `FileStorage__MaxMegabytesPerUser` | Nej   | Hur många MB filer varje användare får spara (standard 50)                                      |
 | `FileStorage__MaxMegabytesTotal`   | Nej   | Hur många MB filer alla användare får spara tillsammans (standard 5120, alltså 5 GB)            |
+| `ADMIN_API_KEY`                    | Nej   | Nyckeln för App Admin (minst 32 tecken). Tom stänger av admin-delen                             |
 | `Email__*`                         | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
 | `PublicUrl`                        | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
+
+### Styra appen från App Admin
+
+Med `ADMIN_API_KEY` startar en admin-del på port `8090`. Där kan App Admin läsa status, ändra gränser, pausa AI, öppna eller stänga för nya konton och skapa inbjudningskoder som fungerar en gång i 7 dagar.
+
+- Porten ska bara nås inom serverns interna nätverk. Lägg den aldrig under **Ports Exposes** eller **Port Mappings** i Coolify.
+- Tills en inställning ändras från App Admin gäller `Registration__Code`, `Ai__DailyRequests*` och `FileStorage__MaxMegabytes*`. Därefter gäller de sparade värdena i databasen, även efter en omstart.
+- `Registration__Code` fungerar bredvid engångskoderna så länge kod krävs.
 
 Utan `DocumentIntelligence`-inställningar läser appen dokument lokalt med Poppler, Tesseract och libheif, som ingår i imagen.
 
