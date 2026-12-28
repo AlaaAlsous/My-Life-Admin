@@ -9,6 +9,7 @@ public class Document
     public string? Description { get; set; }
     public string? Category { get; set; } = string.Empty;
     public string FilePath { get; set; } = string.Empty;
+    public long? FileSize { get; set; }
     public DateTime? ExpiryDate { get; set; }
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
 

@@ -11,7 +11,8 @@ namespace My_Life_Admin.Ai;
 public sealed class LocalDocumentAnalyzer(
     IOptions<LocalOcrOptions> ocrOptions,
     IOptions<AiOptions> aiOptions,
-    ILogger<LocalDocumentAnalyzer> logger) : DocumentAnalyzer(aiOptions)
+    IAiQuota aiQuota,
+    ILogger<LocalDocumentAnalyzer> logger) : DocumentAnalyzer(aiOptions, aiQuota)
 {
     private const int MinTextCharactersPerPage = 20;
     private const int EnoughCharacters = 12_000;

@@ -24,4 +24,5 @@ public record DocumentAnalysisResponse(
     string? Title,
     string? Category,
     DateTime? ExpiryDate,
-    string? Description);
+    string? Description,
+    string? Notice = null);

@@ -85,6 +85,8 @@ builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IDocumentEventSynchronizer, DocumentEventSynchronizer>();
 builder.Services.AddScoped<DocumentEventBackfill>();
+builder.Services.AddScoped<DocumentSizeBackfill>();
+builder.Services.AddSingleton<UploadLock>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -121,6 +123,8 @@ builder.Services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
 builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
 
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.SectionName));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IAiQuota, AiQuota>();
 var aiOptions = builder.Configuration.GetSection(AiOptions.SectionName).Get<AiOptions>() ?? new AiOptions();
 
 if (aiOptions.IsConfigured)
@@ -226,6 +230,18 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "Could not create events for existing documents.");
+    }
+}
+
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        await scope.ServiceProvider.GetRequiredService<DocumentSizeBackfill>().RunAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Could not save the file size of existing documents.");
     }
 }
 

@@ -30,6 +30,10 @@ public sealed class AiOptions
     public int MaxHistoryMessages { get; set; } = 20;
     public int MaxOutputTokens { get; set; } = 800;
 
+    // Chat messages and document analyses count together.
+    public int DailyRequestsPerUser { get; set; } = 10;
+    public int DailyRequestsTotal { get; set; } = 45;
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Endpoint) &&
         !string.IsNullOrWhiteSpace(ApiKey) &&

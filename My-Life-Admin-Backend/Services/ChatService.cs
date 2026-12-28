@@ -9,6 +9,7 @@ namespace My_Life_Admin.Services;
 public class ChatService(
     IChatMessageRepository repository,
     IAiChatClient aiClient,
+    IAiQuota aiQuota,
     IOptions<AiOptions> aiOptions,
     IDocumentRepository documentRepository,
     IEventRepository eventRepository,
@@ -91,6 +92,7 @@ public class ChatService(
 
         conversation.Add(userMessage);
 
+        await aiQuota.TakeAsync(userId, cancellationToken);
         var replyText = await aiClient.GetReplyAsync(conversation, cancellationToken);
 
         var reply = new ChatMessage

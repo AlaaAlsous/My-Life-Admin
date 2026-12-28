@@ -5,4 +5,5 @@ public record DocumentAnalysisResult(
     string? Category,
     DateTime? ExpiryDate,
     string? Description,
-    string? ExtractedText);
+    string? ExtractedText,
+    string? Notice = null);

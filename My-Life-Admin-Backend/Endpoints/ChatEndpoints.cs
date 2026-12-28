@@ -52,6 +52,12 @@ public static class ChatEndpoints
                 Reply = ToDto(exchange.Reply)
             });
         }
+        catch (AiLimitException ex)
+        {
+            return TypedResults.Json(
+                new ErrorResponse(ex.Message),
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
         catch (AiServiceException)
         {
             return TypedResults.Json(
