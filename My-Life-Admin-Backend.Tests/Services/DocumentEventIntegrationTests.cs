@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using MyLife_Admin.Tests;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
@@ -42,7 +43,7 @@ public class DocumentEventIntegrationTests : IDisposable
             new DocumentEventSynchronizer(new EventRepository(_db), new ReminderRepository(_db)),
             new ReminderRepository(_db),
             new UploadLock(),
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions()));
+            TestSettings.Store(_db));
     }
 
     public void Dispose()

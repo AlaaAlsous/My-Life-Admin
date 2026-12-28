@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Moq;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
@@ -14,6 +15,7 @@ public class RegisterServiceTests
 
     private readonly PasswordHasher<User> _hasher = new();
     private readonly FakeUserRepository _repository = new();
+    private readonly AppSettings _settings = new() { Registration = RegistrationMode.Open };
     private readonly RegisterService _service;
 
     public RegisterServiceTests()
@@ -22,7 +24,12 @@ public class RegisterServiceTests
     }
 
     private RegisterService CreateService(string? code) =>
-        new(_repository, _hasher, Microsoft.Extensions.Options.Options.Create(new RegistrationOptions { Code = code }));
+        new(
+            _repository,
+            Mock.Of<IInviteRepository>(),
+            Mock.Of<IAppSettingsStore>(s => s.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(_settings)),
+            _hasher,
+            Microsoft.Extensions.Options.Options.Create(new RegistrationOptions { Code = code }));
 
     [Theory]
     [InlineData(null)]
@@ -31,6 +38,8 @@ public class RegisterServiceTests
     [InlineData("FAMILY")]
     public async Task RegisterAsync_WrongInviteCode_FailsWithoutTouchingRepository(string? code)
     {
+        _settings.Registration = RegistrationMode.Code;
+
         var result = await CreateService("family").RegisterAsync(Name, Email, Password, code);
 
         Assert.Equal(RegisterError.InvalidInput, result.Error);
@@ -42,9 +51,32 @@ public class RegisterServiceTests
     [Fact]
     public async Task RegisterAsync_CorrectInviteCode_CreatesUser()
     {
+        _settings.Registration = RegistrationMode.Code;
+
         var result = await CreateService("family").RegisterAsync(Name, Email, Password, " family ");
 
         Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_CodeRequiredWithoutSharedCode_RefusesEmptyCode()
+    {
+        _settings.Registration = RegistrationMode.Code;
+
+        var result = await CreateService(code: null).RegisterAsync(Name, Email, Password, "");
+
+        Assert.Equal(RegisterService.InvalidCodeError, result.Message);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_Closed_FailsAlsoWithTheRightCode()
+    {
+        _settings.Registration = RegistrationMode.Closed;
+
+        var result = await CreateService("family").RegisterAsync(Name, Email, Password, "family");
+
+        Assert.Equal(RegisterService.ClosedError, result.Message);
+        Assert.Empty(_repository.Users);
     }
 
     [Fact]

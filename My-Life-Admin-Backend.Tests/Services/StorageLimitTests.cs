@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MyLife_Admin.Tests;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
@@ -93,6 +94,25 @@ public sealed class StorageLimitTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_LimitLowered_KeepsFilesButSavesNoMore()
+    {
+        Assert.True(await TryUploadAsync(_userId));
+        await using (var db = CreateContext())
+        {
+            await TestSettings.Store(db, _options).TryChangeAsync(s =>
+            {
+                s.StoragePerUserBytes = Megabyte / 2;
+                return true;
+            });
+        }
+
+        Assert.False(await TryUploadAsync(_userId));
+
+        await using var check = CreateContext();
+        Assert.Equal(1, await check.Documents.CountAsync());
+    }
+
+    [Fact]
     public async Task CreateAsync_SimultaneousUploadsByDifferentUsers_NeverPassTheAppLimit()
     {
         _options.MaxMegabytesTotal = 3;
@@ -165,7 +185,7 @@ public sealed class StorageLimitTests : IDisposable
         new DocumentEventSynchronizer(new EventRepository(db), new ReminderRepository(db)),
         new ReminderRepository(db),
         _uploadLock,
-        Microsoft.Extensions.Options.Options.Create(_options));
+        TestSettings.Store(db, _options));
 
     private ApplicationDbContext CreateContext() => new(
         new DbContextOptionsBuilder<ApplicationDbContext>()
