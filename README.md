@@ -69,7 +69,7 @@ Systemet låter användare:
 - Sök, visa, redigera, ladda ner och radera dokument
 - Utgångsdatum skapar automatiskt en kalenderhändelse
 - AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Poppler och Tesseract, eller Azure Document Intelligence)
-- Fillagring på disk eller i Azure Blob Storage
+- Fillagring på disk eller i Azure Blob Storage, högst 50 MB per användare (går att ändra)
 
 ### Kalender & Händelser
 
@@ -95,6 +95,7 @@ Systemet låter användare:
 - Global chatt och chatt per dokument
 - Webbsökning om AI-tjänsten är konfigurerad och stödjer det
 - Chathistorik sparas per dokument
+- Högst 10 AI-anrop per användare och dag, och 45 för hela appen (går att ändra)
 
 ### Konto & Inställningar
 
@@ -274,6 +275,8 @@ Alla tre måste anges för att aktivera AI-chatten. Om alla är tomma svarar API
 
 Valfritt: `Ai:SystemPrompt`, `Ai:MaxHistoryMessages` (standard 20) och `Ai:MaxOutputTokens` (standard 800).
 
+Antalet AI-anrop per dag begränsas av `Ai:DailyRequestsPerUser` (standard 10) och `Ai:DailyRequestsTotal` (standard 45, för alla användare tillsammans). Chattfrågor och dokumentanalyser räknas ihop, och dagen byts vid midnatt UTC. När gränsen är nådd fungerar resten av appen, och dokument läses utan AI.
+
 ```
 dotnet user-secrets set "Ai:Endpoint" "https://din-resurs.openai.azure.com/openai/v1"
 dotnet user-secrets set "Ai:ApiKey" "DIN_API_NYCKEL"
@@ -327,20 +330,23 @@ Projektet har fem workflows i `.github/workflows/`:
 Dokument sparas i `/app/Data`, som behöver en volym för att finnas kvar efter en ny deploy.
 Tabellerna skapas automatiskt när appen startar.
 
-| Inställning              | Krävs | Beskrivning                                                                                     |
-| ------------------------ | ----- | ----------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`           | Ja    | `postgres://user:password@host:5432/databas`                                                    |
-| `Jwt__SigningKey`        | Ja    | Lång slumpad hemlighet (minst 32 tecken)                                                        |
-| `Registration__Code`     | Nej   | Inbjudningskod för att skapa konto. Tom betyder att vem som helst kan registrera sig            |
-| `ClientIpHeader`         | Nej   | Headern där en proxy skickar besökarens IP-adress, för gränsen för inloggningsförsök            |
-| `Ai__Endpoint`           | Nej   | Till exempel `https://api.groq.com/openai/v1`                                                   |
-| `Ai__ApiKey`             | Nej   | API-nyckeln                                                                                     |
-| `Ai__Deployment`         | Nej   | Till exempel `openai/gpt-oss-120b`                                                              |
-| `Ai__WebSearchTool`      | Nej   | `browser_search` för Groq, `web_search` för Azure OpenAI (standard), tom stänger av webbsökning |
-| `Ai__ReasoningEffort`    | Nej   | `low` rekommenderas för Groq                                                                    |
-| `Ai__MaxHistoryMessages` | Nej   | Lägre värde, till exempel 6, passar tjänster med låga gränser                                   |
-| `Email__*`               | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
-| `PublicUrl`              | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
+| Inställning                        | Krävs | Beskrivning                                                                                     |
+| ---------------------------------- | ----- | ----------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | Ja    | `postgres://user:password@host:5432/databas`                                                    |
+| `Jwt__SigningKey`                  | Ja    | Lång slumpad hemlighet (minst 32 tecken)                                                        |
+| `Registration__Code`               | Nej   | Inbjudningskod för att skapa konto. Tom betyder att vem som helst kan registrera sig            |
+| `ClientIpHeader`                   | Nej   | Headern där en proxy skickar besökarens IP-adress, för gränsen för inloggningsförsök            |
+| `Ai__Endpoint`                     | Nej   | Till exempel `https://api.groq.com/openai/v1`                                                   |
+| `Ai__ApiKey`                       | Nej   | API-nyckeln                                                                                     |
+| `Ai__Deployment`                   | Nej   | Till exempel `openai/gpt-oss-120b`                                                              |
+| `Ai__WebSearchTool`                | Nej   | `browser_search` för Groq, `web_search` för Azure OpenAI (standard), tom stänger av webbsökning |
+| `Ai__ReasoningEffort`              | Nej   | `low` rekommenderas för Groq                                                                    |
+| `Ai__MaxHistoryMessages`           | Nej   | Lägre värde, till exempel 6, passar tjänster med låga gränser                                   |
+| `Ai__DailyRequestsPerUser`         | Nej   | AI-anrop per användare och dag (standard 10)                                                    |
+| `Ai__DailyRequestsTotal`           | Nej   | AI-anrop per dag för hela appen (standard 45)                                                   |
+| `FileStorage__MaxMegabytesPerUser` | Nej   | Hur många MB filer varje användare får spara (standard 50)                                      |
+| `Email__*`                         | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
+| `PublicUrl`                        | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
 
 Utan `DocumentIntelligence`-inställningar läser appen dokument lokalt med Poppler, Tesseract och libheif, som ingår i imagen.
 
