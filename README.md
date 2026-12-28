@@ -69,7 +69,7 @@ Systemet låter användare:
 - Sök, visa, redigera, ladda ner och radera dokument
 - Utgångsdatum skapar automatiskt en kalenderhändelse
 - AI-baserad dokumentanalys med automatisk textutvinning och metadataförslag (Poppler och Tesseract, eller Azure Document Intelligence)
-- Fillagring på disk eller i Azure Blob Storage, högst 50 MB per användare (går att ändra)
+- Fillagring på disk eller i Azure Blob Storage, högst 50 MB per användare och 5 GB för alla tillsammans (går att ändra)
 
 ### Kalender & Händelser
 
@@ -345,6 +345,7 @@ Tabellerna skapas automatiskt när appen startar.
 | `Ai__DailyRequestsPerUser`         | Nej   | AI-anrop per användare och dag (standard 10)                                                    |
 | `Ai__DailyRequestsTotal`           | Nej   | AI-anrop per dag för hela appen (standard 45)                                                   |
 | `FileStorage__MaxMegabytesPerUser` | Nej   | Hur många MB filer varje användare får spara (standard 50)                                      |
+| `FileStorage__MaxMegabytesTotal`   | Nej   | Hur många MB filer alla användare får spara tillsammans (standard 5120, alltså 5 GB)            |
 | `Email__*`                         | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
 | `PublicUrl`                        | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
 
