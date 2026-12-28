@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
+using My_Life_Admin.Services;
 
 namespace My_Life_Admin.Ai;
 
@@ -16,9 +17,7 @@ public sealed class AiQuota(
 
     public async Task TakeAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var options = aiOptions.Value;
-
-        if (!options.IsConfigured)
+        if (!aiOptions.Value.IsConfigured)
         {
             return;
         }
@@ -27,6 +26,12 @@ public sealed class AiQuota(
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var limits = await scope.ServiceProvider.GetRequiredService<IAppSettingsStore>().GetAsync(cancellationToken);
+
+        if (limits.AiPaused)
+        {
+            throw new AiLimitException(AiLimitException.PausedMessage);
+        }
 
         await _createLock.WaitAsync(cancellationToken);
         try
@@ -43,12 +48,12 @@ public sealed class AiQuota(
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            if (!await TryCountAsync(db, day, userId, options.DailyRequestsPerUser, cancellationToken))
+            if (!await TryCountAsync(db, day, userId, limits.AiPerUser, cancellationToken))
             {
-                throw new AiLimitException(AiLimitException.UserLimitMessage(options.DailyRequestsPerUser));
+                throw new AiLimitException(AiLimitException.UserLimitMessage(limits.AiPerUser));
             }
 
-            if (!await TryCountAsync(db, day, AiUsage.WholeApp, options.DailyRequestsTotal, cancellationToken))
+            if (!await TryCountAsync(db, day, AiUsage.WholeApp, limits.AiTotal, cancellationToken))
             {
                 throw new AiLimitException(AiLimitException.AppLimitMessage);
             }

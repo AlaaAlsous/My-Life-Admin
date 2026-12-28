@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Options;
 using My_Life_Admin.Models;
-using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Storage;
 
@@ -8,12 +6,14 @@ namespace My_Life_Admin.Services;
 
 public class DocumentService : IDocumentService
 {
+    private const long BytesPerMegabyte = 1024 * 1024;
+
     private readonly IDocumentRepository _documentRepository;
     private readonly IFileStorage _fileStorage;
     private readonly IDocumentEventSynchronizer _eventSynchronizer;
     private readonly IReminderRepository _reminderRepository;
     private readonly UploadLock _uploadLock;
-    private readonly int _maxMegabytesPerUser;
+    private readonly IAppSettingsStore _settingsStore;
 
     public DocumentService(
         IDocumentRepository documentRepository,
@@ -21,14 +21,14 @@ public class DocumentService : IDocumentService
         IDocumentEventSynchronizer eventSynchronizer,
         IReminderRepository reminderRepository,
         UploadLock uploadLock,
-        IOptions<FileStorageOptions> storageOptions)
+        IAppSettingsStore settingsStore)
     {
         _documentRepository = documentRepository;
         _fileStorage = fileStorage;
         _eventSynchronizer = eventSynchronizer;
         _reminderRepository = reminderRepository;
         _uploadLock = uploadLock;
-        _maxMegabytesPerUser = storageOptions.Value.MaxMegabytesPerUser;
+        _settingsStore = settingsStore;
     }
 
     public async Task<Document?> GetByIdAsync(int id, int userId)
@@ -53,14 +53,23 @@ public class DocumentService : IDocumentService
 
     public async Task<Document> CreateAsync(Document document, Stream content)
     {
-        using var _ = await _uploadLock.AcquireAsync(document.UserId);
+        using var _ = await _uploadLock.AcquireAsync();
 
+        var limits = await _settingsStore.GetAsync();
         var size = content.Length;
         var storedBytes = await _documentRepository.GetStoredBytesAsync(document.UserId);
 
-        if (storedBytes + size > _maxMegabytesPerUser * 1024L * 1024L)
+        if (storedBytes + size > limits.StoragePerUserBytes)
         {
-            throw new StorageLimitException(_maxMegabytesPerUser);
+            throw new StorageLimitException(
+                StorageLimitException.UserLimitMessage(limits.StoragePerUserBytes / BytesPerMegabyte));
+        }
+
+        var totalStoredBytes = await _documentRepository.GetTotalStoredBytesAsync();
+
+        if (totalStoredBytes + size > limits.StorageTotalBytes)
+        {
+            throw new StorageLimitException(StorageLimitException.AppLimitMessage);
         }
 
         document.FileSize = size;

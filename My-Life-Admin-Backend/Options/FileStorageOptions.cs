@@ -7,4 +7,5 @@ public sealed class FileStorageOptions
     public string? ConnectionString { get; set; }
     public string? ContainerName { get; set; }
     public int MaxMegabytesPerUser { get; set; } = 50;
+    public int MaxMegabytesTotal { get; set; } = 5120;
 }

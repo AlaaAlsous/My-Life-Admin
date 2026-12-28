@@ -349,6 +349,9 @@ public class ChatServiceTests
         public Task<long> GetStoredBytesAsync(int userId) =>
             Task.FromResult(Documents.Where(d => d.UserId == userId).Sum(d => d.FileSize ?? 0));
 
+        public Task<long> GetTotalStoredBytesAsync() =>
+            Task.FromResult(Documents.Sum(d => d.FileSize ?? 0));
+
         public Task<Document?> GetByIdAsync(int id) =>
             Task.FromResult(Documents.FirstOrDefault(d => d.Id == id));
 

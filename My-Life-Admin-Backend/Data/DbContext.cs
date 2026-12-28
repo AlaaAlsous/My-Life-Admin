@@ -28,6 +28,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
     public DbSet<AiUsage> AiUsage => Set<AiUsage>();
+    public DbSet<AppSettings> AppSettings => Set<AppSettings>();
+    public DbSet<Invite> Invites => Set<Invite>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -104,6 +106,20 @@ public class ApplicationDbContext : DbContext
         {
             a.HasKey(x => new { x.Day, x.UserId });
             a.Property(x => x.UserId).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<AppSettings>(s =>
+        {
+            s.Property(x => x.Id).ValueGeneratedNever();
+            s.Property(x => x.Registration).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<Invite>(i =>
+        {
+            i.Property(x => x.Id).ValueGeneratedNever();
+            i.Property(x => x.CodeHash).HasMaxLength(32);
+            i.Property(x => x.Note).HasMaxLength(Invite.MaxNoteLength);
+            i.HasIndex(x => x.CodeHash).IsUnique();
         });
 
         modelBuilder.Entity<ChatMessage>(c =>

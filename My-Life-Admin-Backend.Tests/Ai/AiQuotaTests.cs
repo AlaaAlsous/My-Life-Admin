@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using My_Life_Admin.Ai;
 using My_Life_Admin.Data;
 using My_Life_Admin.Options;
+using My_Life_Admin.Services;
 
 namespace MyLife_Admin.Tests.Ai;
 
@@ -25,6 +26,9 @@ public sealed class AiQuotaTests : IDisposable
     {
         _services = new ServiceCollection()
             .AddDbContext<ApplicationDbContext>(o => o.UseSqlite($"Data Source={_databasePath};Pooling=False"))
+            .AddOptions()
+            .AddSingleton(Microsoft.Extensions.Options.Options.Create(_options))
+            .AddScoped<IAppSettingsStore, AppSettingsStore>()
             .BuildServiceProvider();
 
         using var scope = _services.CreateScope();
@@ -120,6 +124,30 @@ public sealed class AiQuotaTests : IDisposable
     }
 
     [Fact]
+    public async Task TakeAsync_Paused_StopsAndCountsNothing()
+    {
+        await ChangeAsync(s => s.AiPaused = true);
+
+        var error = await Assert.ThrowsAsync<AiLimitException>(() => CreateQuota().TakeAsync(1));
+
+        Assert.Equal(AiLimitException.PausedMessage, error.Message);
+        Assert.Equal(0, await CountAsync(1));
+    }
+
+    [Fact]
+    public async Task TakeAsync_LimitChanged_AppliesAtOnce()
+    {
+        var quota = CreateQuota();
+        await TakeAsync(quota, userId: 1, times: 3);
+
+        await ChangeAsync(s => s.AiPerUser = 4);
+
+        await quota.TakeAsync(1);
+        var error = await Assert.ThrowsAsync<AiLimitException>(() => quota.TakeAsync(1));
+        Assert.Equal(AiLimitException.UserLimitMessage(4), error.Message);
+    }
+
+    [Fact]
     public async Task TakeAsync_AiNotConfigured_CountsNothing()
     {
         _options.ApiKey = null;
@@ -128,6 +156,16 @@ public sealed class AiQuotaTests : IDisposable
         await CreateQuota().TakeAsync(1);
 
         Assert.Equal(0, await CountAsync(1));
+    }
+
+    private async Task ChangeAsync(Action<My_Life_Admin.Models.AppSettings> change)
+    {
+        using var scope = _services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IAppSettingsStore>().TryChangeAsync(s =>
+        {
+            change(s);
+            return true;
+        });
     }
 
     private AiQuota CreateQuota() => new(

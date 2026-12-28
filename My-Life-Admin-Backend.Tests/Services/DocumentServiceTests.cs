@@ -29,7 +29,8 @@ public class DocumentServiceTests
             _synchronizerMock.Object,
             _reminderRepositoryMock.Object,
             new UploadLock(),
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { MaxMegabytesPerUser = 1 }));
+            Mock.Of<IAppSettingsStore>(s => s.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(
+                new AppSettings { StoragePerUserBytes = 1024 * 1024, StorageTotalBytes = 1024L * 1024 * 1024 })));
     }
 
     [Fact]

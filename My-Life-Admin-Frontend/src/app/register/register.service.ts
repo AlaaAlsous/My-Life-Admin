@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { LoginResponse, LoginService } from '../login/login.service';
 import { environment } from '../../environments/environment';
 
@@ -11,8 +11,9 @@ export interface RegisterRequest {
   code?: string;
 }
 
-interface RegistrationInfo {
+export interface RegistrationInfo {
   codeRequired: boolean;
+  closed: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,8 +23,8 @@ export class RegisterService {
   private readonly url = `${environment.apiUrl}/api/auth/register`;
   private readonly infoUrl = `${environment.apiUrl}/api/auth/registration`;
 
-  isCodeRequired(): Observable<boolean> {
-    return this.http.get<RegistrationInfo>(this.infoUrl).pipe(map((info) => info.codeRequired));
+  getInfo(): Observable<RegistrationInfo> {
+    return this.http.get<RegistrationInfo>(this.infoUrl);
   }
 
   // Registers the user and then logs in, so they land on the dashboard right away.

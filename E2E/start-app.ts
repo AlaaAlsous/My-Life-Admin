@@ -42,6 +42,7 @@ async function main(): Promise<void> {
       DATABASE_URL: off,
       FileStorage__ConnectionString: off,
       Registration__Code: off,
+      ADMIN_API_KEY: off,
       Email__SmtpHost: off,
       Email__Password: off,
       Ai__Endpoint: off,

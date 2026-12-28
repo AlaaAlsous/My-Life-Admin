@@ -11,6 +11,8 @@ namespace My_Life_Admin.Services;
 
 public class RegisterService(
     IUserRepository userRepository,
+    IInviteRepository inviteRepository,
+    IAppSettingsStore settingsStore,
     IPasswordHasher<User> passwordHasher,
     IOptions<RegistrationOptions> registrationOptions) : IRegisterService
 {
@@ -22,14 +24,29 @@ public class RegisterService(
     public const string NameTooLongError = "Name is too long.";
     public const string InvalidEmailError = "A valid email address is required.";
     public const string PasswordTooShortError = "Password must be at least 8 characters.";
+    public const string ClosedError = "New accounts are closed right now.";
     public const string InvalidCodeError = "The invite code is not correct.";
     public const string EmailTakenError = "Email is already registered.";
 
     public async Task<RegisterResult> RegisterAsync(string name, string email, string password, string? code = null)
     {
-        if (!IsValidCode(code))
+        var mode = (await settingsStore.GetAsync()).Registration;
+
+        if (mode is not (RegistrationMode.Open or RegistrationMode.Code))
         {
-            return Invalid(InvalidCodeError);
+            return Invalid(ClosedError);
+        }
+
+        byte[]? inviteHash = null;
+
+        if (mode == RegistrationMode.Code && !IsSharedCode(code))
+        {
+            inviteHash = InviteCode.Hash(code ?? string.Empty);
+
+            if (!await inviteRepository.IsUsableAsync(inviteHash))
+            {
+                return Invalid(InvalidCodeError);
+            }
         }
 
         if (string.IsNullOrWhiteSpace(name))
@@ -62,7 +79,14 @@ public class RegisterService(
         var user = new User { Name = name.Trim(), Email = normalizedEmail };
         user.PasswordHash = passwordHasher.HashPassword(user, password);
 
-        await userRepository.AddUserAsync(user);
+        if (inviteHash is null)
+        {
+            await userRepository.AddUserAsync(user);
+        }
+        else if (!await inviteRepository.TryAddUserAsync(user, inviteHash))
+        {
+            return Invalid(InvalidCodeError);
+        }
 
         return RegisterResult.Success(user);
     }
@@ -70,8 +94,8 @@ public class RegisterService(
     private static RegisterResult Invalid(string message) =>
         RegisterResult.Failure(RegisterError.InvalidInput, message);
 
-    private bool IsValidCode(string? code) =>
-        !registrationOptions.Value.CodeRequired ||
+    private bool IsSharedCode(string? code) =>
+        registrationOptions.Value.CodeRequired &&
         CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(code?.Trim() ?? string.Empty),
             Encoding.UTF8.GetBytes(registrationOptions.Value.Code!.Trim()));
