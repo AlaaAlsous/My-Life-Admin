@@ -13,4 +13,6 @@ public interface IDocumentRepository : IRepository<Document>
     Task<IEnumerable<Document>> GetExpiringWithinAsync(int userId, int days);
 
     Task<long> GetStoredBytesAsync(int userId);
+
+    Task<long> GetTotalStoredBytesAsync();
 }

@@ -1,16 +1,14 @@
 namespace My_Life_Admin.Services;
 
-// Lets one upload per user finish at a time, so that simultaneous uploads cannot pass the storage limit together.
+// Lets one upload finish at a time, so that simultaneous uploads cannot pass a storage limit together.
 public sealed class UploadLock
 {
-    private readonly SemaphoreSlim[] _locks =
-        Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private readonly SemaphoreSlim _semaphore = new(1, 1);
 
-    public async Task<IDisposable> AcquireAsync(int userId)
+    public async Task<IDisposable> AcquireAsync()
     {
-        var semaphore = _locks[(uint)userId % _locks.Length];
-        await semaphore.WaitAsync();
-        return new Releaser(semaphore);
+        await _semaphore.WaitAsync();
+        return new Releaser(_semaphore);
     }
 
     private sealed class Releaser(SemaphoreSlim semaphore) : IDisposable

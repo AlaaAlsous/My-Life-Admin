@@ -8,12 +8,14 @@ namespace My_Life_Admin.Services;
 
 public class DocumentService : IDocumentService
 {
+    private const long BytesPerMegabyte = 1024 * 1024;
+
     private readonly IDocumentRepository _documentRepository;
     private readonly IFileStorage _fileStorage;
     private readonly IDocumentEventSynchronizer _eventSynchronizer;
     private readonly IReminderRepository _reminderRepository;
     private readonly UploadLock _uploadLock;
-    private readonly int _maxMegabytesPerUser;
+    private readonly FileStorageOptions _storageOptions;
 
     public DocumentService(
         IDocumentRepository documentRepository,
@@ -28,7 +30,7 @@ public class DocumentService : IDocumentService
         _eventSynchronizer = eventSynchronizer;
         _reminderRepository = reminderRepository;
         _uploadLock = uploadLock;
-        _maxMegabytesPerUser = storageOptions.Value.MaxMegabytesPerUser;
+        _storageOptions = storageOptions.Value;
     }
 
     public async Task<Document?> GetByIdAsync(int id, int userId)
@@ -53,14 +55,22 @@ public class DocumentService : IDocumentService
 
     public async Task<Document> CreateAsync(Document document, Stream content)
     {
-        using var _ = await _uploadLock.AcquireAsync(document.UserId);
+        using var _ = await _uploadLock.AcquireAsync();
 
         var size = content.Length;
         var storedBytes = await _documentRepository.GetStoredBytesAsync(document.UserId);
 
-        if (storedBytes + size > _maxMegabytesPerUser * 1024L * 1024L)
+        if (storedBytes + size > _storageOptions.MaxMegabytesPerUser * BytesPerMegabyte)
         {
-            throw new StorageLimitException(_maxMegabytesPerUser);
+            throw new StorageLimitException(
+                StorageLimitException.UserLimitMessage(_storageOptions.MaxMegabytesPerUser));
+        }
+
+        var totalStoredBytes = await _documentRepository.GetTotalStoredBytesAsync();
+
+        if (totalStoredBytes + size > _storageOptions.MaxMegabytesTotal * BytesPerMegabyte)
+        {
+            throw new StorageLimitException(StorageLimitException.AppLimitMessage);
         }
 
         document.FileSize = size;
