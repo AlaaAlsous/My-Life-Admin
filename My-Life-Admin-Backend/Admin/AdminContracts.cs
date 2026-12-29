@@ -17,6 +17,8 @@ public sealed record AdminUsage(
 
 public sealed record AdminStatus(AdminSettings Settings, AdminUsage Usage);
 
+public sealed record AdminAccount(string Id, string Name, DateTime CreatedAt, long StorageBytes);
+
 public sealed record AdminInvite(Guid Id, string Note, DateTime CreatedAt, DateTime ExpiresAt, DateTime? UsedAt);
 
 public sealed record AdminInviteCreated(string Code, DateTime ExpiresAt);

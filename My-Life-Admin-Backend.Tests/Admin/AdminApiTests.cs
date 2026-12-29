@@ -9,12 +9,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using My_Life_Admin.Admin;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
+using My_Life_Admin.Storage;
 
 namespace MyLife_Admin.Tests.Admin;
 
@@ -38,7 +40,10 @@ public sealed class AdminApiTests : IAsyncLifetime
             .AddOptions()
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(_ai))
             .Configure<RegistrationOptions>(o => o.Code = "family")
+            .AddLogging()
             .AddSingleton<TimeProvider>(_time)
+            .AddSingleton<AccountSessions>()
+            .AddSingleton(Mock.Of<IFileStorage>())
             .AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>()
             .AddScoped<IUserRepository, UserRepository>()
             .AddScoped<IInviteRepository, InviteRepository>()

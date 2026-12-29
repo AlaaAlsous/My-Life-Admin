@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -104,6 +105,18 @@ public sealed class AdminApi(
         api.MapDelete("/invites/{id:guid}", async (Guid id, AdminService admin) =>
         {
             await admin.DeleteInviteAsync(id);
+            return Results.NoContent();
+        });
+
+        api.MapGet("/accounts", async (AdminService admin) => Results.Ok(await admin.GetAccountsAsync()));
+
+        api.MapDelete("/accounts/{id}", async (string id, AdminService admin) =>
+        {
+            if (int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var userId))
+            {
+                await admin.DeleteAccountAsync(userId);
+            }
+
             return Results.NoContent();
         });
     }
