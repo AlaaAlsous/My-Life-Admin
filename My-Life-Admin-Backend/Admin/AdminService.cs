@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -6,6 +7,7 @@ using My_Life_Admin.Models;
 using My_Life_Admin.Options;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
+using My_Life_Admin.Storage;
 
 namespace My_Life_Admin.Admin;
 
@@ -14,7 +16,10 @@ public sealed class AdminService(
     IAppSettingsStore settingsStore,
     IInviteRepository invites,
     IOptions<AiOptions> aiOptions,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AccountSessions sessions,
+    IFileStorage fileStorage,
+    ILogger<AdminService> logger)
 {
     public const string UnsupportedError = "unsupported";
     public const string InvalidError = "invalid_request";
@@ -109,6 +114,65 @@ public sealed class AdminService(
     }
 
     public Task DeleteInviteAsync(Guid id) => invites.DeleteAsync(id);
+
+    public async Task<IEnumerable<AdminAccount>> GetAccountsAsync()
+    {
+        var accounts = await db.Users
+            .OrderByDescending(u => u.CreatedAt)
+            .ThenByDescending(u => u.Id)
+            .Select(u => new { u.Id, u.Email, u.CreatedAt, StorageBytes = u.Documents.Sum(d => d.FileSize ?? 0) })
+            .ToListAsync();
+
+        return accounts.Select(a => new AdminAccount(
+            a.Id.ToString(CultureInfo.InvariantCulture), a.Email, a.CreatedAt, a.StorageBytes));
+    }
+
+    public Task DeleteAccountAsync(int id) => sessions.RunClosedAsync(id, async () =>
+    {
+        var files = await db.Documents.Where(d => d.UserId == id).Select(d => d.FilePath).ToListAsync();
+
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(() => DeleteRowsAsync(id));
+        await DeleteFilesAsync(files);
+    });
+
+    private async Task DeleteRowsAsync(int id)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        await db.Reminders.Where(r => r.UserId == id).ExecuteDeleteAsync();
+        await db.Events.Where(e => e.UserId == id).ExecuteDeleteAsync();
+        await db.Documents.Where(d => d.UserId == id).ExecuteDeleteAsync();
+        await db.ChatMessages.Where(m => m.UserId == id).ExecuteDeleteAsync();
+        await db.UserSettings.Where(s => s.UserId == id).ExecuteDeleteAsync();
+        await db.AiUsage.Where(u => u.UserId == id && u.UserId != AiUsage.WholeApp).ExecuteDeleteAsync();
+        await db.Users.Where(u => u.Id == id).ExecuteDeleteAsync();
+
+        await transaction.CommitAsync();
+    }
+
+    // One file that cannot be removed must not keep the others. The account is gone, so a new attempt would not find them.
+    private async Task DeleteFilesAsync(IEnumerable<string> files)
+    {
+        var errors = new List<Exception>();
+
+        foreach (var file in files.Where(f => !string.IsNullOrWhiteSpace(f)))
+        {
+            try
+            {
+                await fileStorage.DeleteAsync(file);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Could not remove the file {File} of a removed account.", file);
+                errors.Add(ex);
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new AggregateException("The account is removed, but not all of its files.", errors);
+        }
+    }
 
     private string? Apply(AppSettings settings, JsonElement changes)
     {

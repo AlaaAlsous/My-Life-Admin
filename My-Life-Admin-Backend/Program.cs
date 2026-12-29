@@ -98,6 +98,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddSingleton<IPasswordResetMailer, PasswordResetMailer>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<ISessionValidator, SessionValidator>();
+builder.Services.AddSingleton<AccountSessions>();
 
 builder.Services.Configure<FileStorageOptions>(
     builder.Configuration.GetSection(FileStorageOptions.SectionName));
@@ -198,8 +199,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             OnTokenValidated = async context =>
             {
-                var sessionValidator = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
-                if (!await sessionValidator.IsValidAsync(context.Principal))
+                var services = context.HttpContext.RequestServices;
+                if (context.Principal?.GetUserId() is not { } userId ||
+                    !services.GetRequiredService<AccountSessions>().TryStart(context.HttpContext, userId) ||
+                    !await services.GetRequiredService<ISessionValidator>().IsValidAsync(context.Principal))
                 {
                     context.Fail("The session has ended.");
                 }

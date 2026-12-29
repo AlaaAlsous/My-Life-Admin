@@ -352,9 +352,11 @@ Tabellerna skapas automatiskt när appen startar.
 
 ### Styra appen från App Admin
 
-Med `ADMIN_API_KEY` startar en admin-del på port `8090`. Där kan App Admin läsa status, ändra gränser, pausa AI, öppna eller stänga för nya konton och skapa inbjudningskoder som fungerar en gång i 7 dagar.
+Med `ADMIN_API_KEY` startar en admin-del på port `8090`. Där kan App Admin läsa status, ändra gränser, pausa AI, öppna eller stänga för nya konton och skapa inbjudningskoder som fungerar en gång i 7 dagar. Där kan App Admin också lista kontona och ta bort dem.
 
 - Porten ska bara nås inom serverns interna nätverk. Lägg den aldrig under **Ports Exposes** eller **Port Mappings** i Coolify.
+- Listan visar varje kontos e-postadress, när det skapades och hur mycket det lagrar. Namn, lösenord, dokument och annat innehåll visas aldrig.
+- Ett borttaget konto försvinner med dokument, filer, händelser, påminnelser, chatt, inställningar och AI-räknare. Personen loggas ut direkt på alla enheter, och pågående anrop avbryts. Det går inte att ångra.
 - Tills en inställning ändras från App Admin gäller `Registration__Code`, `Ai__DailyRequests*` och `FileStorage__MaxMegabytes*`. Därefter gäller de sparade värdena i databasen, även efter en omstart.
 - `Registration__Code` fungerar bredvid engångskoderna så länge kod krävs.
 
