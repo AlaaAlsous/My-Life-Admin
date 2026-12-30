@@ -135,7 +135,7 @@ describe('ChatWidget', () => {
     http.expectOne(chatUrl).flush(body, { status, statusText: 'Error' });
     fixture.detectChanges();
 
-    expect(el.textContent).toContain(text);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(text);
     expect(el.querySelector<HTMLInputElement>('#chat-input')!.value).toBe('Hello');
   });
 
