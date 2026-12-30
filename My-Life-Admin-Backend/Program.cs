@@ -245,7 +245,9 @@ using (var scope = app.Services.CreateScope())
 {
     try
     {
-        await scope.ServiceProvider.GetRequiredService<DocumentSizeBackfill>().RunAsync();
+        // The app does not answer until this is done, so a slow storage must not hold it up.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        await scope.ServiceProvider.GetRequiredService<DocumentSizeBackfill>().RunAsync(timeout.Token);
     }
     catch (Exception ex)
     {
