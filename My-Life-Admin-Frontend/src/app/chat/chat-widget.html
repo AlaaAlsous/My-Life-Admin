@@ -26,11 +26,6 @@
         #messageList
         class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
       >
-        @if (error(); as error) {
-          <p class="rounded-control bg-surface-error px-3 py-2 text-label text-error">
-            {{ error }}
-          </p>
-        }
         @if (loadingHistory()) {
           <p class="text-label text-text-muted">Loading…</p>
         } @else if (messages().length === 0) {
@@ -63,6 +58,15 @@
           <p class="text-label text-text-muted">Thinking…</p>
         }
       </div>
+
+      @if (error(); as error) {
+        <p
+          class="mx-3 mb-3 rounded-control bg-surface-error px-3 py-2 text-label text-error"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+      }
 
       <div class="flex gap-2 border-t border-border-soft p-3">
         <input

@@ -48,6 +48,37 @@ test.describe('Documents: allt i ett steg', () => {
   });
 });
 
+test.describe('Documents: AI-tjänsten är upptagen', () => {
+  test('läser filen igen med knappen', async ({ page }) => {
+    await register(page, uniqueUser('read-again'));
+    const guess = { title: 'Första raden', category: null, description: 'Rå text', expiryDate: null };
+    const answers = [
+      { ...guess, notice: 'Wait a minute and try again.' },
+      { title: 'Hemförsäkring', category: 'Insurance', description: 'Kort text', expiryDate: null },
+    ];
+    await page.route(/\/api\/documents\/\d+\/analyze$/, (route) => route.fulfill({ json: answers.shift() }));
+
+    await page.goto('/documents');
+    await page.getByRole('button', { name: 'Add document' }).click();
+    await page.locator('#doc-file').setInputFiles({
+      name: 'document.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 E2E test', 'utf-8'),
+    });
+    await expect(page.locator('#doc-title')).toHaveValue('Första raden');
+    await page.locator('#doc-category').fill('Mitt eget');
+
+    await page.getByRole('button', { name: 'Read the file again' }).click();
+    await expect(page.locator('#doc-title')).toHaveValue('Hemförsäkring');
+    await expect(page.locator('#doc-category')).toHaveValue('Mitt eget');
+    await expect(page.locator('#doc-description')).toHaveValue('Kort text');
+    await expect(page.getByRole('button', { name: 'Read the file again' })).toBeHidden();
+
+    await page.getByRole('button', { name: 'Save document' }).click();
+    await expect(page.getByRole('link', { name: /Hemförsäkring/ })).toBeVisible();
+  });
+});
+
 test.describe('Documents: filter, download & delete', () => {
   test('filtrerar dokument per kategori', async ({ page }) => {
     await register(page, uniqueUser('filter'));

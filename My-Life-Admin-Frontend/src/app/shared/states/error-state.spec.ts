@@ -21,6 +21,24 @@ describe('ErrorState', () => {
     expect(setup().el.querySelector('button')).toBeNull();
   });
 
+  it('scrolls into view only when asked to, and again for a new message', () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+
+    try {
+      setup();
+      expect(scroll).not.toHaveBeenCalled();
+
+      const { fixture } = setup({ reveal: true });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      fixture.componentRef.setInput('message', 'Could not save.');
+      fixture.detectChanges();
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('renders a retry button and emits when clicked', () => {
     const { fixture, el } = setup({ retryLabel: 'Try again' });
     let emitted = 0;

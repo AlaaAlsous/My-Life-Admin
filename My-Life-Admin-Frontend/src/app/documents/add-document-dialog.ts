@@ -44,6 +44,7 @@ export class AddDocumentDialog {
   protected readonly analyzing = signal(false);
   protected readonly filledIn = signal(false);
   protected readonly notice = signal<string | null>(null);
+  protected readonly canReadAgain = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -72,6 +73,7 @@ export class AddDocumentDialog {
   });
 
   private analysis?: Subscription;
+  private suggested = { title: '', category: '', description: '', expiry: '' };
   private readonly analyzedExpiry = signal<string | null>(null);
 
   protected onFileSelected(event: Event): void {
@@ -177,7 +179,12 @@ export class AddDocumentDialog {
       cancelLabel: 'Keep editing',
       destructive: true,
       onConfirm: () => {
-        this.analysis?.unsubscribe();
+        if (this.analyzing()) {
+          this.analysis?.unsubscribe();
+          this.analyzing.set(false);
+          this.notice.set(null);
+          this.canReadAgain.set(true);
+        }
         this.documentService.delete(document.id).subscribe({
           next: () => this.closed.emit(),
           error: () => this.error.set('Could not discard the document. Please try again.'),
@@ -196,7 +203,7 @@ export class AddDocumentDialog {
       return;
     }
 
-    const title = file.name.replace(/(?<=.)\.[^.]*$/, '');
+    const title = this.titleFrom(file.name);
 
     this.error.set(null);
     this.fileName.set(file.name);
@@ -212,6 +219,7 @@ export class AddDocumentDialog {
 
           this.uploading.set(false);
           this.title.set(title);
+          this.suggested.title = title;
           this.uploaded.set(document);
           this.analyze(document.id);
         },
@@ -225,6 +233,12 @@ export class AddDocumentDialog {
       });
   }
 
+  protected readAgain(id: number): void {
+    if (!this.analyzing() && !this.saving()) {
+      this.analyze(id);
+    }
+  }
+
   private analyze(id: number): void {
     this.analyzing.set(true);
 
@@ -235,26 +249,42 @@ export class AddDocumentDialog {
         next: (result) => {
           this.analyzing.set(false);
           this.notice.set(result.notice ?? null);
+          this.canReadAgain.set(!!result.notice);
           this.fillIn(result);
         },
-        error: () => this.analyzing.set(false),
+        error: () => {
+          this.analyzing.set(false);
+          this.notice.set(null);
+          this.canReadAgain.set(true);
+        },
       });
   }
 
   // Never replaces what the user has already typed.
   private fillIn(result: DocumentAnalysisDto): void {
-    const suggestedTitle = this.fileName().replace(/(?<=.)\.[^.]*$/, '');
-
-    if (result.title && this.title() === suggestedTitle) this.title.set(result.title);
-    if (result.category && !this.category()) this.category.set(result.category);
-    if (result.description && !this.description()) this.description.set(result.description);
-    if (result.expiryDate && !this.expiry()) {
-      this.analyzedExpiry.set(result.expiryDate);
-      this.expiry.set(toDateInput(result.expiryDate));
+    if (!result.title && !result.category && !result.description && !result.expiryDate) {
+      return;
     }
 
-    this.filledIn.set(
-      !!(result.title || result.category || result.description || result.expiryDate),
-    );
+    const found = {
+      title: result.title || this.titleFrom(this.fileName()),
+      category: result.category ?? '',
+      description: result.description ?? '',
+      expiry: toDateInput(result.expiryDate),
+    };
+
+    for (const field of ['title', 'category', 'description', 'expiry'] as const) {
+      if (this[field]() === this.suggested[field]) {
+        this[field].set(found[field]);
+        this.suggested[field] = found[field];
+      }
+    }
+
+    this.analyzedExpiry.set(result.expiryDate);
+    this.filledIn.set(true);
+  }
+
+  private titleFrom(fileName: string): string {
+    return fileName.replace(/(?<=.)\.[^.]*$/, '');
   }
 }

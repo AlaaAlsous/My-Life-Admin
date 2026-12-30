@@ -24,7 +24,9 @@
 }
 
 @if (actionError(); as error) {
-  <div class="mt-6">
+  <div
+    class="sticky top-[calc(5rem+env(safe-area-inset-top))] z-30 mt-6 md:max-lg:top-[calc(8rem+env(safe-area-inset-top))]"
+  >
     <app-error-state [message]="error" />
   </div>
 }
