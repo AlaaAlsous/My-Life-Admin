@@ -154,14 +154,118 @@ public sealed class StorageLimitTests : IDisposable
             new Document { UserId = _userId, Title = "Missing", FileName = "missing.pdf", FilePath = "missing.pdf" },
             new Document { UserId = _userId, Title = "No file", FileName = "none.pdf", FilePath = "" });
         await db.SaveChangesAsync();
-        var backfill = new DocumentSizeBackfill(db, _storageMock.Object, NullLogger<DocumentSizeBackfill>.Instance);
+        var backfill = CreateBackfill(db);
 
-        Assert.Equal(3, await backfill.RunAsync());
+        Assert.Equal(2, await backfill.RunAsync());
         Assert.Equal(0, await backfill.RunAsync());
 
         Assert.Equal(2 * Megabyte, await new DocumentRepository(db).GetStoredBytesAsync(_userId));
         Assert.False(await TryUploadAsync(_userId));
     }
+
+    [Fact]
+    public async Task Backfill_UnreadableFile_SavesTheOthers()
+    {
+        SetupFile("locked.pdf", () => throw new IOException("Locked"));
+        SetupFile("good.pdf", () => new MemoryStream(new byte[5]));
+        await using var db = CreateContext();
+        var locked = AddDocument(db, "locked.pdf", fileSize: null);
+        var good = AddDocument(db, "good.pdf", fileSize: null);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(1, await CreateBackfill(db).RunAsync());
+
+        Assert.Null(await GetSizeAsync(locked.Id));
+        Assert.Equal(5, await GetSizeAsync(good.Id));
+    }
+
+    [Fact]
+    public async Task Backfill_FileThatHangs_SavesTheOthers()
+    {
+        _storageMock
+            .Setup(s => s.OpenReadAsync("hangs.pdf", It.IsAny<CancellationToken>()))
+            .Returns(async (string _, CancellationToken token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return null;
+            });
+        SetupFile("good.pdf", () => new MemoryStream(new byte[5]));
+        await using var db = CreateContext();
+        var hangs = AddDocument(db, "hangs.pdf", fileSize: null);
+        await db.SaveChangesAsync();
+        var good = AddDocument(db, "good.pdf", fileSize: null);
+        await db.SaveChangesAsync();
+        var backfill = new DocumentSizeBackfill(db, _storageMock.Object, NullLogger<DocumentSizeBackfill>.Instance)
+        {
+            FileTimeout = TimeSpan.FromMilliseconds(100)
+        };
+
+        Assert.Equal(1, await backfill.RunAsync());
+
+        Assert.Null(await GetSizeAsync(hangs.Id));
+        Assert.Equal(5, await GetSizeAsync(good.Id));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    public async Task Backfill_MissingFileComesBack_SavesItsSize(long? savedSize)
+    {
+        await using var db = CreateContext();
+        var document = AddDocument(db, "missing.pdf", savedSize);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(0, await CreateBackfill(db).RunAsync());
+        Assert.Equal(savedSize, await GetSizeAsync(document.Id));
+
+        SetupFile("missing.pdf", () => new MemoryStream(new byte[5]));
+        Assert.Equal(1, await CreateBackfill(db).RunAsync());
+        Assert.Equal(5, await GetSizeAsync(document.Id));
+    }
+
+    [Fact]
+    public async Task Backfill_Cancelled_StopsAndKeepsWhatIsSaved()
+    {
+        using var timeout = new CancellationTokenSource();
+        SetupFile("good.pdf", () => new MemoryStream(new byte[5]));
+        SetupFile("slow.pdf", () =>
+        {
+            timeout.Cancel();
+            throw new OperationCanceledException(timeout.Token);
+        });
+        await using var db = CreateContext();
+        var good = AddDocument(db, "good.pdf", fileSize: null);
+        await db.SaveChangesAsync();
+        var slow = AddDocument(db, "slow.pdf", fileSize: null);
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CreateBackfill(db).RunAsync(timeout.Token));
+
+        Assert.Equal(5, await GetSizeAsync(good.Id));
+        Assert.Null(await GetSizeAsync(slow.Id));
+    }
+
+    private void SetupFile(string key, Func<Stream> open) =>
+        _storageMock.Setup(s => s.OpenReadAsync(key, It.IsAny<CancellationToken>())).ReturnsAsync(open);
+
+    private Document AddDocument(ApplicationDbContext db, string key, long? fileSize) =>
+        db.Documents.Add(new Document
+        {
+            UserId = _userId,
+            Title = key,
+            FileName = key,
+            FilePath = key,
+            FileSize = fileSize
+        }).Entity;
+
+    private async Task<long?> GetSizeAsync(int id)
+    {
+        await using var db = CreateContext();
+        return await db.Documents.Where(d => d.Id == id).Select(d => d.FileSize).SingleAsync();
+    }
+
+    private DocumentSizeBackfill CreateBackfill(ApplicationDbContext db) =>
+        new(db, _storageMock.Object, NullLogger<DocumentSizeBackfill>.Instance);
 
     private async Task<bool> TryUploadAsync(int userId)
     {
