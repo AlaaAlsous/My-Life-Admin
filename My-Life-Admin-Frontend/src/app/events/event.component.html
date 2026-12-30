@@ -129,7 +129,12 @@
 
 <ng-template #messages>
   @if (errorMessage(); as error) {
-    <app-error-state [message]="error" retryLabel="Try again" (retry)="reload()" />
+    <app-error-state
+      [message]="error"
+      [reveal]="selectedEvents() !== null"
+      retryLabel="Try again"
+      (retry)="reload()"
+    />
   }
   @if (successMessage(); as success) {
     <p
@@ -148,7 +153,9 @@
     (closed)="closeDetails()"
   >
     <div class="mt-4 empty:hidden">
-      <ng-container [ngTemplateOutlet]="messages" />
+      @if (editingEventId() === null) {
+        <ng-container [ngTemplateOutlet]="messages" />
+      }
     </div>
 
     <div class="divide-y divide-border-soft">
@@ -212,6 +219,10 @@
                   [(ngModel)]="editDescription"
                 ></textarea>
               </div>
+
+              @if (errorMessage(); as error) {
+                <app-error-state class="block" [message]="error" [reveal]="true" />
+              }
 
               <div class="flex flex-wrap gap-2">
                 <button

@@ -3,12 +3,6 @@
   [closeOnBackdrop]="false"
   (closed)="cancel()"
 >
-  @if (error(); as message) {
-    <div class="mt-4">
-      <app-error-state [message]="message" />
-    </div>
-  }
-
   @if (uploading()) {
     <div class="mt-6 text-center" role="status">
       <p class="font-medium text-plum">Uploading {{ fileName() }}…</p>
@@ -103,6 +97,10 @@
         ></textarea>
       </div>
 
+      @if (error(); as message) {
+        <app-error-state class="block" [message]="message" [reveal]="true" />
+      }
+
       <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
         <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
@@ -111,6 +109,10 @@
       </div>
     </form>
   } @else {
+    @if (error(); as message) {
+      <app-error-state class="mt-4 block" [message]="message" [reveal]="true" />
+    }
+
     <p class="mt-2 text-text-muted">
       Choose a file. We read it and fill in the details for you to check.
     </p>
