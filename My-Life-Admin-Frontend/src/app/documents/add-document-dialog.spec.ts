@@ -219,6 +219,136 @@ describe('AddDocumentDialog', () => {
     expect(s.value('#doc-title')).toBe('First line');
   });
 
+  function readAgainButton(s: ReturnType<typeof setup>) {
+    return Array.from(s.el.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Read the file again',
+    );
+  }
+
+  it('reads the file again and replaces only what the user has not changed', () => {
+    const s = setup();
+    s.upload();
+    expect(readAgainButton(s)).toBeUndefined();
+    s.http.expectOne(`${url}1/analyze`).flush({
+      title: 'First line',
+      category: null,
+      description: 'Raw text',
+      expiryDate: '2030-01-13T12:00:00Z',
+      notice: 'Wait a minute and try again.',
+    });
+    s.fixture.detectChanges();
+    s.fill('#doc-description', 'My own text');
+
+    readAgainButton(s)!.click();
+    s.fixture.detectChanges();
+    expect(s.el.textContent).toContain('Reading your document…');
+    readAgainButton(s)!.click();
+    s.http.expectOne(`${url}1/analyze`).flush({
+      title: 'Home insurance',
+      category: 'Insurance',
+      description: 'A summary',
+      expiryDate: '2031-02-14T12:00:00Z',
+    });
+    s.fixture.detectChanges();
+
+    expect(s.value('#doc-title')).toBe('Home insurance');
+    expect(s.value('#doc-category')).toBe('Insurance');
+    expect(s.value('#doc-description')).toBe('My own text');
+    expect(s.value('#doc-expiry')).toBe('2031-02-14');
+    expect(readAgainButton(s)).toBeUndefined();
+    expect(s.el.textContent).not.toContain('Wait a minute');
+  });
+
+  it('removes a guessed date when the AI finds none', () => {
+    const s = setup();
+    s.upload();
+    s.http.expectOne(`${url}1/analyze`).flush({
+      title: 'Invoice 2030-01-13',
+      category: null,
+      description: 'Raw text',
+      expiryDate: '2030-01-13T12:00:00Z',
+      notice: 'Try again.',
+    });
+    s.fixture.detectChanges();
+    expect(s.value('#doc-expiry')).toBe('2030-01-13');
+
+    readAgainButton(s)!.click();
+    s.http
+      .expectOne(`${url}1/analyze`)
+      .flush({ title: null, category: 'Receipt', description: null, expiryDate: null });
+    s.fixture.detectChanges();
+
+    expect(s.value('#doc-expiry')).toBe('');
+    expect(s.value('#doc-title')).toBe('policy');
+    expect(s.value('#doc-description')).toBe('');
+    expect(s.el.querySelector('#doc-reminder')).toBeNull();
+  });
+
+  it('keeps the guesses and asks to check them when reading again fails', () => {
+    const s = setup();
+    s.upload();
+    const guess = { title: 'First line', category: null, description: null, expiryDate: null };
+    s.http.expectOne(`${url}1/analyze`).flush({ ...guess, notice: 'Try again.' });
+    s.fixture.detectChanges();
+
+    readAgainButton(s)!.click();
+    s.http.expectOne(`${url}1/analyze`).flush(null, { status: 502, statusText: 'Error' });
+    s.fixture.detectChanges();
+
+    expect(s.value('#doc-title')).toBe('First line');
+    expect(s.el.textContent).toContain('Check the details before you save.');
+    expect(readAgainButton(s)).toBeTruthy();
+  });
+
+  it('can read the file again when discarding failed during the reading', () => {
+    const s = setup();
+    s.upload();
+    const first = s.http.expectOne(`${url}1/analyze`);
+    s.el.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    TestBed.inject(ConfirmationService).accept();
+    expect(first.cancelled).toBe(true);
+    s.http
+      .expectOne({ method: 'DELETE', url: `${url}1` })
+      .flush(null, { status: 500, statusText: 'Error' });
+    s.fixture.detectChanges();
+
+    expect(s.el.textContent).not.toContain('Reading your document…');
+    readAgainButton(s)!.click();
+    s.http.expectOne(`${url}1/analyze`);
+  });
+
+  it('does not bring back a suggestion that the user cleared', () => {
+    const s = setup();
+    s.upload();
+    const result = { title: null, category: null, description: 'Raw text', expiryDate: null };
+    s.http.expectOne(`${url}1/analyze`).flush({ ...result, notice: 'Try again.' });
+    s.fixture.detectChanges();
+    s.fill('#doc-description', '');
+
+    readAgainButton(s)!.click();
+    s.http.expectOne(`${url}1/analyze`).flush(result);
+    s.fixture.detectChanges();
+
+    expect(s.value('#doc-description')).toBe('');
+  });
+
+  it('can read the file again after a failure, but not when it had no text', () => {
+    const s = setup();
+    s.upload();
+    s.http.expectOne(`${url}1/analyze`).flush(null, { status: 502, statusText: 'Error' });
+    s.fixture.detectChanges();
+    expect(s.el.textContent).toContain('We could not read the file automatically.');
+
+    readAgainButton(s)!.click();
+    s.http
+      .expectOne(`${url}1/analyze`)
+      .flush({ title: null, category: null, description: null, expiryDate: null });
+    s.fixture.detectChanges();
+
+    expect(s.el.textContent).toContain('We could not read the file automatically.');
+    expect(readAgainButton(s)).toBeUndefined();
+  });
+
   it('shows why the upload was refused when the storage is full', () => {
     const s = setup();
     s.choose(new File(['x'], 'policy.pdf'));

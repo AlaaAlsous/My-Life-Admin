@@ -12,17 +12,31 @@
       {{ document.fileName }}
     </p>
 
-    <p class="mt-3 rounded-control bg-surface-muted px-4 py-3 text-label text-text" role="status">
-      @if (analyzing()) {
-        Reading your document… You can fill in the details yourself meanwhile.
-      } @else if (notice(); as notice) {
-        {{ notice }} We filled in what we could without AI. Check it before you save.
-      } @else if (filledIn()) {
-        We read the file and filled in what we found. Check it before you save.
-      } @else {
-        We could not read the file automatically. Please fill in the details.
+    <div class="mt-3 rounded-control bg-surface-muted px-4 py-3">
+      <p class="text-label text-text" role="status">
+        @if (analyzing()) {
+          Reading your document… You can fill in the details yourself meanwhile.
+        } @else if (notice(); as notice) {
+          {{ notice }} We filled in what we could without AI. Check it before you save.
+        } @else if (filledIn() && canReadAgain()) {
+          We could not read the file this time. Check the details before you save.
+        } @else if (filledIn()) {
+          We read the file and filled in what we found. Check it before you save.
+        } @else {
+          We could not read the file automatically. Please fill in the details.
+        }
+      </p>
+      @if (canReadAgain()) {
+        <button
+          type="button"
+          class="btn btn-small btn-secondary mt-3 aria-disabled:opacity-50"
+          [attr.aria-disabled]="analyzing() || saving()"
+          (click)="readAgain(document.id)"
+        >
+          Read the file again
+        </button>
       }
-    </p>
+    </div>
 
     <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); save()">
       <div>
