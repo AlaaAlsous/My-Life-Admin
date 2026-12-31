@@ -215,6 +215,79 @@ Projektet är uppdelat i tre delar:
 
 ---
 
+#### App Admin
+
+Finns bara när `ADMIN_API_KEY` är satt, och bara på port `8090`. Varje anrop måste ha headern `Authorization: Bearer <ADMIN_API_KEY>`. Se [Styra appen från App Admin](#styra-appen-från-app-admin).
+
+- `GET /admin/v1/status` → Hämta inställningar och användning
+- `PATCH /admin/v1/settings` → Ändra gränser, AI-paus och nya konton
+- `GET /admin/v1/invites` → Hämta inbjudningskoder
+- `POST /admin/v1/invites` → Skapa inbjudningskod
+- `DELETE /admin/v1/invites/{id}` → Ta bort inbjudningskod
+- `GET /admin/v1/accounts` → Hämta konton
+- `DELETE /admin/v1/accounts/{id}` → Ta bort konto
+
+---
+
+## Projektstruktur
+
+```text
+My-Life-Admin/
+├─ Dockerfile
+├─ .dockerignore
+├─ .gitignore
+├─ LICENSE
+├─ README.md
+├─ .github/
+│  └─ workflows/                 tester, versioner och deploy
+├─ Assets/                       skärmbilder
+├─ My-Life-Admin-Backend/
+│  ├─ MyLife-Admin.csproj
+│  ├─ Program.cs
+│  ├─ appsettings.json
+│  ├─ appsettings.Development.json
+│  ├─ Admin/                     admin-delen för App Admin
+│  ├─ Ai/                        AI-chatt, dokumentanalys och AI-gränser
+│  ├─ Data/                      databaskontexter för varje databas
+│  ├─ DTOs/
+│  ├─ Endpoints/                 API:ts adresser
+│  ├─ Migrations/
+│  │  └─ Postgres/
+│  ├─ Models/
+│  ├─ Options/                   inställningar
+│  ├─ Properties/
+│  ├─ Repositories/              läser och skriver i databasen
+│  ├─ Services/                  regler, påminnelser och e-post
+│  └─ Storage/                   filer på disk eller i Azure Blob Storage
+├─ My-Life-Admin-Backend.Tests/  backend-tester
+├─ My-Life-Admin-Frontend/
+│  ├─ angular.json
+│  ├─ package.json
+│  ├─ public/
+│  └─ src/
+│     ├─ index.html
+│     ├─ main.ts
+│     ├─ styles.css
+│     ├─ environments/
+│     └─ app/
+│        ├─ auth/                inloggningens token och skyddade sidor
+│        ├─ chat/
+│        ├─ dashboard/
+│        ├─ documents/
+│        ├─ events/              kalender och påminnelser
+│        ├─ landing/             startsidan
+│        ├─ layout/
+│        ├─ login/
+│        ├─ models/
+│        ├─ password-reset/
+│        ├─ register/
+│        ├─ settings/
+│        └─ shared/              gemensamma delar
+└─ E2E/                          Playwright-tester
+```
+
+---
+
 ## Flöde i systemet
 
 - Registrera konto
@@ -389,6 +462,16 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - JWT
 - xUnit / Moq / Vitest / Playwright
 - GitHub Actions
+
+---
+
+## English Summary
+
+MyLife Admin is a web application that collects everyday administration in one place: documents, important dates and reminders. Users create an account, upload documents, follow expiry dates in a calendar and get reminders by email. A dashboard shows recent documents, upcoming events and reminders. The user interface is in English.
+
+The app can read uploaded documents and suggest a title, category, expiry date and description. An expiry date creates a calendar event automatically. Users can also ask an AI assistant about their documents. The number of AI requests per day and the amount of stored files are limited.
+
+The backend is built with ASP.NET Core and Entity Framework Core, and the frontend with Angular and Tailwind CSS. Sign-in uses JWT. Data is stored in SQLite during development and in PostgreSQL or Azure SQL in production, and files on disk or in Azure Blob Storage. The app runs with Docker or on Azure App Service, and is tested with xUnit, Vitest and Playwright.
 
 ---
 
