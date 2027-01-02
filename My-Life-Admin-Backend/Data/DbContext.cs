@@ -30,6 +30,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<AiUsage> AiUsage => Set<AiUsage>();
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<PriceWatch> PriceWatches => Set<PriceWatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -120,6 +121,23 @@ public class ApplicationDbContext : DbContext
             i.Property(x => x.CodeHash).HasMaxLength(32);
             i.Property(x => x.Note).HasMaxLength(Invite.MaxNoteLength);
             i.HasIndex(x => x.CodeHash).IsUnique();
+        });
+
+        modelBuilder.Entity<PriceWatch>(w =>
+        {
+            w.Property(x => x.Url).HasMaxLength(PriceWatch.MaxUrlLength);
+            w.Property(x => x.Title).HasMaxLength(200);
+            w.Property(x => x.Currency).HasMaxLength(3);
+            w.Property(x => x.Price).HasPrecision(18, 2);
+            w.Property(x => x.PreviousPrice).HasPrecision(18, 2);
+            w.Property(x => x.NotifiedPrice).HasPrecision(18, 2);
+            w.Property(x => x.LastError).HasMaxLength(300);
+            w.HasIndex(x => x.NextCheckAt);
+            w.HasIndex(x => x.NotifyAt);
+            w.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ChatMessage>(c =>
