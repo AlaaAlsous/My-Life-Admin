@@ -9,9 +9,11 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using My_Life_Admin.Ai;
 using My_Life_Admin.Data;
 using My_Life_Admin.Models;
+using My_Life_Admin.Prices;
 
 namespace MyLife_Admin.Tests.Admin;
 
@@ -21,7 +23,7 @@ public sealed class AdminAccountsTests : IDisposable
     private const string Password = "CorrectHorse1!";
 
     // What FillAsync saves, in the order of CountRowsAsync. The document creates an event of its own.
-    private static readonly int[] FilledRows = [1, 2, 1, 2, 1, 1, 1];
+    private static readonly int[] FilledRows = [1, 2, 1, 2, 1, 1, 1, 1];
 
     private readonly string _directory = Directory.CreateTempSubdirectory("mylife-accounts-").FullName;
     private readonly FakeAi _ai = new();
@@ -54,7 +56,11 @@ public sealed class AdminAccountsTests : IDisposable
             host.UseSetting("LocalOcr:Enabled", "false");
             host.UseSetting("ADMIN_API_KEY", Key);
             host.UseSetting("ADMIN_API_PORT", port.ToString());
-            host.ConfigureTestServices(services => services.AddSingleton<IAiChatClient>(_ai));
+            host.ConfigureTestServices(services => services
+                .AddSingleton<IAiChatClient>(_ai)
+                .AddSingleton(Mock.Of<IPriceReader>(r =>
+                    r.ReadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) ==
+                    Task.FromResult(new PriceReading("Mixer", 490m, "SEK")))));
         });
         _app.StartServer();
         _admin = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}/admin/v1/") };
@@ -237,6 +243,7 @@ public sealed class AdminAccountsTests : IDisposable
         await ReadIdAsync(await client.PostAsJsonAsync(
             "/api/reminders", new { eventId, documentId, reminderDate = "2030-01-01T00:00:00Z" }));
         Assert.True((await client.PostAsJsonAsync("/api/chat", new { message = "Secret question", documentId })).IsSuccessStatusCode);
+        await ReadIdAsync(await client.PostAsJsonAsync("/api/prices", new { url = "https://shop.example/mixer" }));
         Assert.True((await client.PutAsJsonAsync("/api/settings", new { darkMode = true, emailNotifications = true })).IsSuccessStatusCode);
         return documentId;
     }
@@ -258,7 +265,8 @@ public sealed class AdminAccountsTests : IDisposable
         await db.ChatMessages.CountAsync(m => m.UserId == id),
         await db.Reminders.CountAsync(r => r.UserId == id),
         await db.UserSettings.CountAsync(s => s.UserId == id),
-        await db.AiUsage.CountAsync(u => u.UserId == id)
+        await db.AiUsage.CountAsync(u => u.UserId == id),
+        await db.PriceWatches.CountAsync(w => w.UserId == id)
     });
 
     private async Task<T> QueryAsync<T>(Func<ApplicationDbContext, Task<T>> query)

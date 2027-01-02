@@ -1,4 +1,6 @@
 using System.Net.Mail;
+using My_Life_Admin.Models;
+using My_Life_Admin.Prices;
 
 namespace My_Life_Admin.Services;
 
@@ -24,6 +26,25 @@ public class EmailService(
 
             The link works once and for {PasswordResetService.LinkLifetime.TotalMinutes:0} minutes. If you did not ask for this, ignore this email.
             """);
+
+    public Task SendPriceChangeAsync(string email, PriceWatch watch)
+    {
+        var change = watch.Price < watch.NotifiedPrice ? "down" : "up";
+        var newPrice = PriceText.Format(watch.Price, watch.Currency);
+
+        return SendAsync(
+            email,
+            $"Price {change} to {newPrice}: {watch.Title}",
+            $"""
+            The price of a product you watch has gone {change}.
+
+            {watch.Title}
+            Before: {PriceText.Format(watch.NotifiedPrice, watch.Currency)}
+            Now: {newPrice}
+
+            {watch.Url}
+            """);
+    }
 
     private async Task SendAsync(string email, string subject, string message)
     {

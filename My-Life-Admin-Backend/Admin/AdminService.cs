@@ -143,6 +143,7 @@ public sealed class AdminService(
         await db.Events.Where(e => e.UserId == id).ExecuteDeleteAsync();
         await db.Documents.Where(d => d.UserId == id).ExecuteDeleteAsync();
         await db.ChatMessages.Where(m => m.UserId == id).ExecuteDeleteAsync();
+        await db.PriceWatches.Where(w => w.UserId == id).ExecuteDeleteAsync();
         await db.UserSettings.Where(s => s.UserId == id).ExecuteDeleteAsync();
         await db.AiUsage.Where(u => u.UserId == id && u.UserId != AiUsage.WholeApp).ExecuteDeleteAsync();
         await db.Users.Where(u => u.Id == id).ExecuteDeleteAsync();

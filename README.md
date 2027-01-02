@@ -54,6 +54,7 @@ Systemet låter användare:
 - Ladda upp, sök, visa, redigera, ladda ner och radera dokument
 - Få en kalenderhändelse automatiskt skapad från ett dokuments utgångsdatum
 - Skapa och hantera påminnelser med e-postaviseringar (bakgrundstjänst)
+- Bevaka priset på en produkt via en länk och få mejl när det ändras
 - Se en dashboard med nyligen tillagda dokument, kommande händelser och senaste påminnelser
 - Chatta med en AI-assistent (globalt och per dokument) med webbsökning
 - Mörkt läge och e-postnotiser som sparas per användare
@@ -83,6 +84,15 @@ Systemet låter användare:
 - E-postaviseringar skickas när en påminnelse infaller
 - Bakgrundstjänst (`ReminderBackgroundService`) som skickar e-post
 - Misslyckade utskick görs om efter 5 min, 30 min, 2 h, 6 h och 24 h
+
+### Prisbevakning
+
+- Klistra in länken till en produkt, så läser appen namnet och priset
+- `PriceWatchBackgroundService` kontrollerar priset var sjätte timme och mejlar när det går upp eller ner
+- Priset läses från sidans schema.org-data (JSON-LD eller microdata) eller metataggar. Sidor utan sådana uppgifter går inte att bevaka
+- Butiker som spärrar automatiska besök går inte att bevaka. En länk från en prisjämförelsesajt kan fungera i stället
+- Högst 20 produkter per användare (går att ändra)
+- Servern öppnar bara publika IPv4-adresser på port 80 och 443, aldrig adresser i det egna nätverket
 
 ### Dashboard
 
@@ -191,6 +201,15 @@ Projektet är uppdelat i tre delar:
 
 ---
 
+#### Priser
+
+- `GET /api/prices/` → Hämta bevakade produkter
+- `POST /api/prices/` → Bevaka en produkt (`url`)
+- `POST /api/prices/{id}/check` → Kontrollera priset nu
+- `DELETE /api/prices/{id}` → Sluta bevaka en produkt
+
+---
+
 #### Dashboard
 
 - `GET /api/dashboard` → Hämta dashboardöversikt
@@ -212,6 +231,81 @@ Projektet är uppdelat i tre delar:
 #### Övrigt
 
 - `GET /api/health` → Hälsokontroll (kräver ingen inloggning)
+
+---
+
+#### App Admin
+
+Finns bara när `ADMIN_API_KEY` är satt, och bara på port `8090`. Varje anrop måste ha headern `Authorization: Bearer <ADMIN_API_KEY>`. Se [Styra appen från App Admin](#styra-appen-från-app-admin).
+
+- `GET /admin/v1/status` → Hämta inställningar och användning
+- `PATCH /admin/v1/settings` → Ändra gränser, AI-paus och nya konton
+- `GET /admin/v1/invites` → Hämta inbjudningskoder
+- `POST /admin/v1/invites` → Skapa inbjudningskod
+- `DELETE /admin/v1/invites/{id}` → Ta bort inbjudningskod
+- `GET /admin/v1/accounts` → Hämta konton
+- `DELETE /admin/v1/accounts/{id}` → Ta bort konto
+
+---
+
+## Projektstruktur
+
+```text
+My-Life-Admin/
+├─ Dockerfile
+├─ .dockerignore
+├─ .gitignore
+├─ LICENSE
+├─ README.md
+├─ .github/
+│  └─ workflows/                 tester, versioner och deploy
+├─ Assets/                       skärmbilder
+├─ My-Life-Admin-Backend/
+│  ├─ MyLife-Admin.csproj
+│  ├─ Program.cs
+│  ├─ appsettings.json
+│  ├─ appsettings.Development.json
+│  ├─ Admin/                     admin-delen för App Admin
+│  ├─ Ai/                        AI-chatt, dokumentanalys och AI-gränser
+│  ├─ Data/                      databaskontexter för varje databas
+│  ├─ DTOs/
+│  ├─ Endpoints/                 API:ts adresser
+│  ├─ Migrations/
+│  │  └─ Postgres/
+│  ├─ Models/
+│  ├─ Options/                   inställningar
+│  ├─ Prices/                    läser priser från butikers sidor
+│  ├─ Properties/
+│  ├─ Repositories/              läser och skriver i databasen
+│  ├─ Services/                  regler, påminnelser och e-post
+│  └─ Storage/                   filer på disk eller i Azure Blob Storage
+├─ My-Life-Admin-Backend.Tests/  backend-tester
+├─ My-Life-Admin-Frontend/
+│  ├─ angular.json
+│  ├─ package.json
+│  ├─ public/
+│  └─ src/
+│     ├─ index.html
+│     ├─ main.ts
+│     ├─ styles.css
+│     ├─ environments/
+│     └─ app/
+│        ├─ auth/                inloggningens token och skyddade sidor
+│        ├─ chat/
+│        ├─ dashboard/
+│        ├─ documents/
+│        ├─ events/              kalender och påminnelser
+│        ├─ landing/             startsidan
+│        ├─ layout/
+│        ├─ login/
+│        ├─ models/
+│        ├─ password-reset/
+│        ├─ prices/              prisbevakning
+│        ├─ register/
+│        ├─ settings/
+│        └─ shared/              gemensamma delar
+└─ E2E/                          Playwright-tester
+```
 
 ---
 
@@ -301,7 +395,7 @@ dotnet user-secrets set "DocumentIntelligence:ApiKey" "DIN_API_NYCKEL"
 
 ### E-post (SMTP)
 
-Används för påminnelser och för länken som återställer ett glömt lösenord. Länken går till adressen i `PublicUrl`.
+Används för påminnelser, prisändringar och för länken som återställer ett glömt lösenord. Länken går till adressen i `PublicUrl`.
 Utan SMTP skrivs länken i loggen under utveckling.
 
 ```
@@ -346,8 +440,10 @@ Tabellerna skapas automatiskt när appen startar.
 | `Ai__DailyRequestsTotal`           | Nej   | AI-anrop per dag för hela appen (standard 45)                                                   |
 | `FileStorage__MaxMegabytesPerUser` | Nej   | Hur många MB filer varje användare får spara (standard 50)                                      |
 | `FileStorage__MaxMegabytesTotal`   | Nej   | Hur många MB filer alla användare får spara tillsammans (standard 5120, alltså 5 GB)            |
+| `PriceWatch__CheckIntervalHours`   | Nej   | Hur många timmar det går mellan priskontrollerna (standard 6)                                   |
+| `PriceWatch__MaxPerUser`           | Nej   | Hur många produkter varje användare får bevaka (standard 20)                                    |
 | `ADMIN_API_KEY`                    | Nej   | Nyckeln för App Admin (minst 32 tecken). Tom stänger av admin-delen                             |
-| `Email__*`                         | Nej   | Se E-post (SMTP). Utan dem skickas inga påminnelser eller återställningslänkar                  |
+| `Email__*`                         | Nej   | Se E-post (SMTP). Utan dem skickas inga mejl alls                                               |
 | `PublicUrl`                        | Nej   | Appens adress, till exempel `https://example.com`. Krävs för Glömt lösenord                     |
 
 ### Styra appen från App Admin
@@ -356,7 +452,7 @@ Med `ADMIN_API_KEY` startar en admin-del på port `8090`. Där kan App Admin lä
 
 - Porten ska bara nås inom serverns interna nätverk. Lägg den aldrig under **Ports Exposes** eller **Port Mappings** i Coolify.
 - Listan visar varje kontos e-postadress, när det skapades och hur mycket det lagrar. Namn, lösenord, dokument och annat innehåll visas aldrig.
-- Ett borttaget konto försvinner med dokument, filer, händelser, påminnelser, chatt, inställningar och AI-räknare. Personen loggas ut direkt på alla enheter, och pågående anrop avbryts. Det går inte att ångra.
+- Ett borttaget konto försvinner med dokument, filer, händelser, påminnelser, prisbevakningar, chatt, inställningar och AI-räknare. Personen loggas ut direkt på alla enheter, och pågående anrop avbryts. Det går inte att ångra.
 - Tills en inställning ändras från App Admin gäller `Registration__Code`, `Ai__DailyRequests*` och `FileStorage__MaxMegabytes*`. Därefter gäller de sparade värdena i databasen, även efter en omstart.
 - `Registration__Code` fungerar bredvid engångskoderna så länge kod krävs.
 
@@ -389,6 +485,16 @@ Workflowen bygger frontend, publicerar backend, kopierar frontend till `wwwroot`
 - JWT
 - xUnit / Moq / Vitest / Playwright
 - GitHub Actions
+
+---
+
+## English Summary
+
+MyLife Admin is a web application that collects everyday administration in one place: documents, important dates and reminders. Users create an account, upload documents, follow expiry dates in a calendar and get reminders by email. A dashboard shows recent documents, upcoming events and reminders. The user interface is in English.
+
+The app can read uploaded documents and suggest a title, category, expiry date and description. An expiry date creates a calendar event automatically. Users can also ask an AI assistant about their documents. They can also paste a link to a product and get an email when its price changes. The number of AI requests per day and the amount of stored files are limited.
+
+The backend is built with ASP.NET Core and Entity Framework Core, and the frontend with Angular and Tailwind CSS. Sign-in uses JWT. Data is stored in SQLite during development and in PostgreSQL or Azure SQL in production, and files on disk or in Azure Blob Storage. The app runs with Docker or on Azure App Service, and is tested with xUnit, Vitest and Playwright.
 
 ---
 

@@ -24,7 +24,7 @@ test.describe('Settings', () => {
 
     const email = page.locator('#setting-email');
     const before = await email.isChecked();
-    await page.getByText('Email reminders', { exact: true }).click();
+    await page.getByText('Email notifications', { exact: true }).click();
 
     await expect(page.getByText('Your settings have been saved.')).toBeVisible();
     await expect(email).toBeChecked({ checked: !before });
@@ -51,7 +51,7 @@ test.describe('Settings', () => {
     await page.goto('/settings');
 
     const before = await page.locator('#setting-email').isChecked();
-    await page.getByText('Email reminders', { exact: true }).click();
+    await page.getByText('Email notifications', { exact: true }).click();
     await expect(page.getByText('Your settings have been saved.')).toBeVisible();
 
     // Ladda om -> ändringen ska finnas kvar (den sparades direkt).
