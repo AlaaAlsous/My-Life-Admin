@@ -51,6 +51,7 @@ async function main(): Promise<void> {
       DocumentIntelligence__Endpoint: off,
       DocumentIntelligence__ApiKey: off,
       LocalOcr__Enabled: 'false',
+      PriceWatch__AllowLocalAddresses: 'true',
     },
   });
 

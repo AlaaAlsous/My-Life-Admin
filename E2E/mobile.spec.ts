@@ -9,7 +9,7 @@ test.describe('Mobil', () => {
     await register(page, uniqueUser('mobile'));
     const menu = page.getByRole('navigation', { name: 'Main navigation' });
 
-    for (const name of ['Documents', 'Calendar', 'Settings', 'Home']) {
+    for (const name of ['Documents', 'Calendar', 'Prices', 'Settings', 'Home']) {
       await menu.getByRole('link', { name }).click();
       await expect(menu.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
       const overflow = await page.evaluate(
