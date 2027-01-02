@@ -10,19 +10,27 @@ public static class AuthRateLimiting
     public const string PolicyName = "auth";
     public const int PermitsPerMinute = 10;
 
+    // For requests that make the server open a page on the internet.
+    public const string PagePolicyName = "page";
+    public const int PagesPerMinute = 30;
+
     public static IServiceCollection AddAuthRateLimiter(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(PolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
-                GetClientKey(context.Connection.RemoteIpAddress),
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = PermitsPerMinute,
-                    Window = TimeSpan.FromMinutes(1),
-                    QueueLimit = 0
-                }));
+            options.AddPolicy(PolicyName, context => LimitPerMinute(context, PermitsPerMinute));
+            options.AddPolicy(PagePolicyName, context => LimitPerMinute(context, PagesPerMinute));
         });
+
+    private static RateLimitPartition<string> LimitPerMinute(HttpContext context, int permits) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            GetClientKey(context.Connection.RemoteIpAddress),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permits,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
 
     // Behind a proxy, use a header that the proxy always sets itself.
     // Without it every visitor would share one limit.

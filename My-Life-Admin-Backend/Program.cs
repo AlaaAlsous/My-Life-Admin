@@ -12,6 +12,7 @@ using My_Life_Admin.Data;
 using My_Life_Admin.Endpoints;
 using My_Life_Admin.Models;
 using My_Life_Admin.Options;
+using My_Life_Admin.Prices;
 using My_Life_Admin.Repositories;
 using My_Life_Admin.Services;
 using My_Life_Admin.Storage;
@@ -93,6 +94,18 @@ builder.Services.AddScoped<DocumentEventBackfill>();
 builder.Services.AddScoped<DocumentSizeBackfill>();
 builder.Services.AddSingleton<UploadLock>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
+
+var priceWatchSection = builder.Configuration.GetSection(PriceWatchOptions.SectionName);
+var allowLocalShops = builder.Environment.IsDevelopment() &&
+    priceWatchSection.GetValue<bool>(nameof(PriceWatchOptions.AllowLocalAddresses));
+builder.Services.Configure<PriceWatchOptions>(priceWatchSection);
+builder.Services.AddScoped<IPriceWatchRepository, PriceWatchRepository>();
+builder.Services.AddScoped<IPriceWatchService, PriceWatchService>();
+builder.Services.AddHostedService<PriceWatchBackgroundService>();
+builder.Services.AddHttpClient<IPriceReader, ProductPageReader>(ProductPageReader.Configure)
+    .ConfigurePrimaryHttpMessageHandler(() => PublicAddress.CreateHandler(allowLocalShops))
+    .RemoveAllLoggers();
+
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddSingleton<IPasswordResetMailer, PasswordResetMailer>();
@@ -278,6 +291,7 @@ app.MapDocumentEndpoints();
 app.MapReminderEndpoints();
 app.MapChatEndpoints();
 app.MapUserSettingsEndpoints();
+app.MapPriceWatchEndpoints();
 
 app.MapFallbackToFile("index.html", staticFiles).AllowAnonymous();
 
