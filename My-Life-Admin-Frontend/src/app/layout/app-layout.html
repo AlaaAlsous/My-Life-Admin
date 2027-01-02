@@ -146,7 +146,7 @@
               routerLinkActive
               #active="routerLinkActive"
               ariaCurrentWhenActive="page"
-              class="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium"
+              class="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium max-[22rem]:text-[0.6875rem]"
               [class]="
                 active.isActive
                   ? 'text-primary visited:text-primary'
@@ -172,7 +172,7 @@
         <li class="flex-1">
           <button
             type="button"
-            class="flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium"
+            class="flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium max-[22rem]:text-[0.6875rem]"
             [class]="chat.open() ? 'text-primary' : 'text-text-muted'"
             [attr.aria-expanded]="chat.open()"
             (click)="$event.stopPropagation(); chat.toggleOpen()"
